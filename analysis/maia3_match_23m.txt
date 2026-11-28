@@ -1,0 +1,7 @@
+maia3-23m elo1100 vs trained 2.5/8 (31%)  [22s]
+maia3-23m elo1500 vs trained 4.0/8 (50%)  [44s]
+maia3-23m elo1900 vs trained 4.0/8 (50%)  [42s]
+maia3-23m elo2200 vs trained 4.0/8 (50%)  [47s]
+TOTAL maia vs trained: 14.5/32.0 = 45.3%
+maia3-23m elo1900 vs kasparov 4.0/8 (50%)  [45s]
+maia3-23m elo1900 vs morphy  4.0/8 (50%)  [23s]

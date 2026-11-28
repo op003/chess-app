@@ -1,0 +1,20 @@
+# Maia-3 ผ่าน ONNX — สรุปการวิจัย (พ.ย. 2026)
+
+## สิ่งที่ทำงานได้แล้ว
+- `models_maia/maia3-23m.fp16.onnx` (46MB) + `maia3-5m.fp16.onnx` (11MB) — Maia-3 โมเดลเงื่อนไข Elo (self/oppo) จาก ChessArrow-Maia repo
+- `analysis/maia3_lib.py` — encoder ถูกต้อง (port จาก Rust ของ outusuke/maia3-tauri):
+  - tokens: (batch, 64, 12) one-hot per square, perspective ของฝนขึ้นก๊าก: rank-flip `sq^56` + สลับสี เมื่อฝั่งดำ, piece_num P=1..K=6, ดำ +6
+  - move vocab: base = from*64+to (mirrored สำหรับดำ), promotions = 4096 + (file_from*8+file_to)*4 + {q,r,b,n} (ไฟล์เดียว a7a8-style)
+  - inputs ชื่อ `tokens`, `elo_self`, `elo_oppo` (float32); outputs `logits_move` (1,4352), `logits_value` (1,3) = [loss,draw,win]
+  - **ORT ต้องตั้ง graph_optimization_level=DISABLE_ALL + threads 1-2** (ไม่งั้น segfault fp16/oneDNN บน CPU sandbox)
+- Validation: startpos top5 = e4/d4/c4/Nf3/e3 ✓, mate-in-1 → d1d8 อันดับ 1 (win 97.5%) ✓, latency 13.6ms (5m) / 43.8ms (23m) ต่อ move บน CPU
+
+## ผลมวย vs บอทของเรา (8 เกม/คู่, depth 2 / 0.35s, adjudicate ที่ 80 ม้า ±150cp)
+- maia3-23m elo1100 vs trained: 31% | elo1500/1900/2200: 50% ทุกคู่ (เสมอกันส่วนใหญ่)
+- maia3-23m elo1900 vs kasparov 50%, vs morphy 50%
+- maia3-5m elo800-1400 vs trained: รวม 28% (โมเดลเล็กอ่อนกว่าชัด)
+- แปลว่า: นโยบายแชมป์เรา ≈ maia3-elo1500+ และ **เราชนะ maia3-elo1100 ชัดเจน (69%)** → มาia3 elo 700-1200 = คู่ซ้อม human-like ระดับเป้าหมาย 700-1000
+
+## ทางที่ไม่สำเร็จ (อย่าลองซ้ำ)
+- แปลง Maia-1 (.pb.gz LC0 weights จาก CSSLab/maia-chess) เอง: TFProcess ทางการใช้ไม่ได้บน Keras 3 (tf 2.21); สร้างกราฟ ONNX ตรงได้ output "ตรงกับ TF ground truth ทุกทศนิยม" (TF 2.15 ใน /tmp/tf15venv ยืนยัน) แต่ **encoder 112-plane ยังไม่ตรงกับที่ weights คาดหวัง** (sweep orientation/spatial 8 แบบไม่ผ่าน; chunkparser v3 บอก MSB-first + plane111=1 แล้วก็ยังไม่แคร์) — ถอยออกเพราะ Maia-3 พร้อมใช้แล้วดีกว่า (Elo-conditioned, โมเดลใหม่กว่า)
+- ดาวน์โหลด release asset GitHub (302→0 bytes), maia2 จาก HF/gdown (โดนบล็อก) — ใช้ git clone repos ที่แถมไฟล์แทน

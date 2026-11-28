@@ -122,8 +122,8 @@ def get_single_gambit(gambit_id: str):
 # Championship tournament (tournament_championship/, 1222 games, double round-robin):
 # ranked all six styles 1-6. Bottom-3 (rosen_trap, tal, alien_gambit) are retired from
 # the website roster; they stay in BOT_PERSONALITIES for training gates and arena runs.
-# v1.10: Maia-3 human-like ONNX bot joins the website roster (5th bot).
-WEBSITE_ROSTER = ("trained", "kasparov", "morphy", "carlsen", "maia3")
+# v1.11: + Stockfish 17 (real UCI engine, GPL, separate process) = 6 bots.
+WEBSITE_ROSTER = ("trained", "kasparov", "morphy", "carlsen", "maia3", "stockfish")
 
 
 @app.get("/api/health/maia3")
@@ -146,6 +146,29 @@ def health_maia3():
         out["status"] = "ok" if mv else "no_move"
     else:
         out["status"] = "fallback (onnxruntime or model missing)"
+    return out
+
+
+@app.get("/api/health/stockfish")
+def health_stockfish():
+    """v1.11 ops check: is the Stockfish 17 UCI engine usable on this host?"""
+    from app.engine.sf_bot import SF_PATH, available, choose_sf_move
+    import time as _time
+    ok = available()
+    out: Dict[str, Any] = {
+        "binary_present": os.path.exists(SF_PATH),
+        "engine_available": ok,
+    }
+    if ok:
+        import chess as _chess
+        t0 = _time.time()
+        mv, info = choose_sf_move(_chess.Board(), elo=2000, movetime=0.3)
+        out["sample_move"] = mv.uci() if mv else None
+        out["latency_ms"] = round((_time.time() - t0) * 1000)
+        out["sf_elo"] = info.get("sf_elo")
+        out["status"] = "ok" if mv else "engine_error: " + str(info.get("error", ""))[:120]
+    else:
+        out["status"] = "fallback (binary missing or not executable)"
     return out
 
 
@@ -203,7 +226,8 @@ def request_bot_move(req: MoveRequest):
         depth=min(6, max(1, req.depth)),
         max_time=1.5,
         move_history=req.moves,
-        maia_elo=((req.elo if req.elo is not None else 1000.0) if req.personality == "maia3" else None)
+        maia_elo=((req.elo if req.elo is not None else 1000.0) if req.personality == "maia3" else None),
+        sf_elo=((req.elo if req.elo is not None else 2000.0) if req.personality == "stockfish" else None)
     )
 
     if not best_move or best_move not in board.legal_moves:
@@ -241,8 +265,9 @@ def request_bot_move(req: MoveRequest):
         "depth": stats.get("depth", req.depth),
         "time": stats.get("time", 0.0),
         "comment": comment,
-        # v1.10: Maia-3 extras (None for other personalities)
+        # v1.10/v1.11: Maia-3 / Stockfish extras (None for other personalities)
         "maia_elo": stats.get("maia_elo"),
+        "sf_elo": stats.get("sf_elo"),
         "wdl": stats.get("wdl")
     }
 

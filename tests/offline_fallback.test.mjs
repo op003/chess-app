@@ -32,6 +32,7 @@ check(ids.includes('trained') && ids.includes('kasparov') && ids.includes('morph
     'roster includes the championship top-3');
 check(ids.includes('carlsen'), 'roster includes the Carlsen style clone');
 check(ids.includes('maia3'), 'roster includes the Maia-3 human-like bot');
+check(ids.includes('stockfish'), 'roster includes the Stockfish 17 engine bot');
 const alien = { weights: engine.getPersonalityWeights('alien_gambit') };
 check(alien.weights.gambit_aggression === 3.0, 'alien personality keeps its 300% aggression (internal)');
 check(alien.weights.king_safety_weight === 5.0, 'alien weights include the king_safety term (internal)');

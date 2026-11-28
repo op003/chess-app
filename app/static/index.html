@@ -998,11 +998,12 @@ select:focus {
                         <option value="morphy">&#9876;&#65039; Paul Morphy (Third Place)</option>
                         <option value="carlsen">&#128025; Magnus Carlsen (Style Clone)</option>
                         <option value="maia3">&#129504; Maia-3 (Human-like AI)</option>
+                        <option value="stockfish">&#9822; Stockfish 17 (Engine)</option>
                     </select>
                 </div>
                 <div class="control-row" id="maia-elo-row" style="display:none;">
-                    <label for="maia-elo-slider">Maia Elo:</label>
-                    <input type="range" id="maia-elo-slider" min="500" max="2600" step="100" value="1000">
+                    <label for="maia-elo-slider" id="maia-elo-label">Maia Elo:</label>
+                    <input type="range" id="maia-elo-slider" min="500" max="2600" step="50" value="1000">
                     <span id="maia-elo-value" style="font-weight:700; width:40px;">1000</span>
                 </div>
                 <div class="control-row">
@@ -1433,6 +1434,13 @@ const FALLBACK_PERSONALITIES = [
         preferred_gambits: [],
         default_depth: 4,
         weights: { ...DEFAULT_WEIGHTS, name: "Carlsen Style Clone", pawn_val: 100, knight_val: 320, bishop_val: 330, rook_val: 500, queen_val: 900, mobility_weight: 10, center_control_weight: 18, king_attack_weight: 14, king_safety_weight: 26, development_weight: 20, open_file_weight: 16, bishop_pair_weight: 40, passed_pawn_weight: 32, pawn_structure_weight: -16, gambit_aggression: 1.0 }
+    },
+    {
+        id: "stockfish", name: "Stockfish 17 (Engine)", avatar: "♞",
+        description: "The world's strongest open-source engine (GPL, separate UCI process). Elo-dial 1320-2850 — push past the Champion toward chess.com bot levels.",
+        preferred_gambits: [],
+        default_depth: 4,
+        weights: { ...DEFAULT_WEIGHTS, name: "Stockfish 17", pawn_val: 100, knight_val: 320, bishop_val: 330, rook_val: 500, queen_val: 900, mobility_weight: 10, center_control_weight: 18, king_attack_weight: 14, king_safety_weight: 26, development_weight: 20, open_file_weight: 16, bishop_pair_weight: 40, passed_pawn_weight: 32, pawn_structure_weight: -16, gambit_aggression: 1.0 }
     },
     {
         id: "maia3", name: "Maia-3 (Human-like AI)", avatar: "🧠",
@@ -4153,9 +4161,23 @@ class GambitChessApp {
         this.currentPersonality = pId;
         const pSelect = document.getElementById('personality-select');
         if (pSelect) pSelect.value = pId;
-        // v1.10: show the Elo dial only for the Maia-3 human-like bot
+        // v1.10/v1.11: show the Elo dial for Maia-3 (500-2600) and Stockfish (1320-2850)
         const maiaRow = document.getElementById('maia-elo-row');
-        if (maiaRow) maiaRow.style.display = pId === 'maia3' ? 'flex' : 'none';
+        const slider = document.getElementById('maia-elo-slider');
+        const label = document.getElementById('maia-elo-label');
+        const valueSpan = document.getElementById('maia-elo-value');
+        if (maiaRow) maiaRow.style.display = (pId === 'maia3' || pId === 'stockfish') ? 'flex' : 'none';
+        if (pId === 'maia3' && slider) {
+            if (label) label.textContent = 'Maia Elo:';
+            slider.min = 500; slider.max = 2600;
+            if (slider.value > 2600) slider.value = 1000;
+            if (valueSpan) valueSpan.textContent = slider.value;
+        } else if (pId === 'stockfish' && slider) {
+            if (label) label.textContent = 'SF Elo:';
+            slider.min = 1320; slider.max = 2850;
+            if (slider.value < 1320) slider.value = 2000;
+            if (valueSpan) valueSpan.textContent = slider.value;
+        }
 
         fetch('/api/personalities')
             .then(res => res.json())
@@ -4269,7 +4291,7 @@ class GambitChessApp {
                     personality: this.currentPersonality,
                     preferred_gambit: this.currentGambit ? this.currentGambit.id : null,
                     depth: this.depth,
-                    elo: this.currentPersonality === 'maia3'
+                    elo: (this.currentPersonality === 'maia3' || this.currentPersonality === 'stockfish')
                         ? parseFloat((document.getElementById('maia-elo-slider') || {value: 1000}).value)
                         : null
                 })
@@ -4547,7 +4569,7 @@ window.onload = () => {
          border:1px solid #30363d; border-radius:999px; padding:4px 12px;
          pointer-events:none; user-select:none; box-shadow:0 2px 8px rgba(0,0,0,0.35);"
          title="Gambit Master — league-trained bots, game-over overlay, promotion fix, Alien Gambit">
-        ♟️ Gambit Master · v1.10 Beta
+        ♟️ Gambit Master · v1.11 Beta
     </div>
 </body>
 </html>

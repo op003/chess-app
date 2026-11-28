@@ -18,3 +18,12 @@
 ## ทางที่ไม่สำเร็จ (อย่าลองซ้ำ)
 - แปลง Maia-1 (.pb.gz LC0 weights จาก CSSLab/maia-chess) เอง: TFProcess ทางการใช้ไม่ได้บน Keras 3 (tf 2.21); สร้างกราฟ ONNX ตรงได้ output "ตรงกับ TF ground truth ทุกทศนิยม" (TF 2.15 ใน /tmp/tf15venv ยืนยัน) แต่ **encoder 112-plane ยังไม่ตรงกับที่ weights คาดหวัง** (sweep orientation/spatial 8 แบบไม่ผ่าน; chunkparser v3 บอก MSB-first + plane111=1 แล้วก็ยังไม่แคร์) — ถอยออกเพราะ Maia-3 พร้อมใช้แล้วดีกว่า (Elo-conditioned, โมเดลใหม่กว่า)
 - ดาวน์โหลด release asset GitHub (302→0 bytes), maia2 จาก HF/gdown (โดนบล็อก) — ใช้ git clone repos ที่แถมไฟล์แทน
+
+## สถานะดีพลอย (28 พ.ย.)
+- **v1.10 LIVE บน prod แล้ว** (PR #13 + #14 + #15 merged to main)
+- Vercel build = `uv sync --frozen` + embedded Python 3.14 → pyproject ต้องคง requires-python >= ">=3.14" (แก้ >=3.11 แล้ว build ERROR: No interpreter 3.11)
+- uv.lock regenerate ด้วย local 3.11 (resolution ครอบ range) แล้ว patch requires-python line เป็น >=3.14 — ผ่าน
+- onnxruntime มี wheel cp311–cp314 ครบ (เช็ค PyPI แล้ว); โมเดล 46MB ถูกแพ็กเข้า lambda ✓
+- `/api/health/maia3` (GET) = ยืนยันบน prod: ORT ok, model ok, sample move ok (cold 1.1s → warm ~50-100ms)
+- Elo dial ทำงานจริง: elo700 เลือกกินเบี้ย Nd4, elo2000 เลือก Be7 พัฒนา
+- Segfault trap: ORT ต้อง graph_optimization_level=DISABLE_ALL + intra_op 1-2 threads (fp16/oneDNN)

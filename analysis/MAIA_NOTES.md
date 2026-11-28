@@ -27,3 +27,10 @@
 - `/api/health/maia3` (GET) = ยืนยันบน prod: ORT ok, model ok, sample move ok (cold 1.1s → warm ~50-100ms)
 - Elo dial ทำงานจริง: elo700 เลือกกินเบี้ย Nd4, elo2000 เลือก Be7 พัฒนา
 - Segfault trap: ORT ต้อง graph_optimization_level=DISABLE_ALL + intra_op 1-2 threads (fp16/oneDNN)
+
+## v1.11 — Stockfish 17 (28 พ.ย.)
+- บอทที่ 6 = Stockfish 17 (tag sf_17, build x86-64-avx2 lto=no, net ฝังใน binary 79MB) ใน app/engine/bin/ + STOCKFISH_LICENSE.txt (GPLv3, แยก process ตามกฎ)
+- ปรับได้ UCI_Elo 1320-2850 (default 2000); ผลมวยจริง 24 เกม: แชมป์เรา ≈ SF elo1400-1600, SF@1800/2100 ชนะเรา ~58%
+- sf_bot.py: persistent SimpleEngine + respawn เมื่อ crash; /api/health/stockfish ✓ บน prod (cold 1.6s)
+- **pkill กับดัก**: `pkill -f "sf17-bin"` ฆ่า shell ตัวเองเพราะ pattern อยู่ใน cmdline ของตัวเอง → ใช้ `pkill -x stockfish17`; pytest ค้างจริงที่ตอนแรกคือ SF child process ค้าง pipe — แก้ด้วย tearDownClass → _reset_engine()
+- NNUE nets: LFS pointer บน master (โหลดไม่ได้ใน sandbox) — tag sf_17 ใช้ nn-1111cefa1111 (75MB) + nn-37f18f62d772 (3.5MB) ซึ่งเป็นไฟล์จริงใน official-stockfish/networks (clone 4GB ได้)

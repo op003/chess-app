@@ -1,0 +1,12 @@
+Stockfish 17 binary (x86-64-avx2, built with lto=no)
+=====================================================
+Source: https://github.com/official-stockfish/Stockfish (tag sf_17, commit e0bfc4b6)
+NNUE networks: https://github.com/official-stockfish/networks
+  - nn-1111cefa1111.nnue (embedded, big)
+  - nn-37f18f62d772.nnue (embedded, small)
+License: GNU General Public License v3 (https://www.gnu.org/licenses/gpl-3.0.html)
+
+This binary is distributed as a separate program (UCI subprocess) and is NOT
+linked with, derived from, or part of the source code of this application.
+Its source code is available at the official repository linked above.
+Build command: make -j2 build lto=no ARCH=x86-64-avx2

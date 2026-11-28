@@ -165,6 +165,35 @@ BOT_PERSONALITIES: Dict[str, Dict[str, Any]] = {
             gambit_aggression=1.0
         )
     },
+    # v1.11: Stockfish 17 — the real UCI engine as a separate GPL process.
+    # Strength-dialable UCI_Elo 1320-2850; calibrated vs our champion (~SF 1500).
+    "stockfish": {
+        "id": "stockfish",
+        "name": "Stockfish 17 (Engine)",
+        "avatar": "\u265e",
+        "description": "The world's strongest open-source engine (GPL, separate UCI process). Elo-dial 1320-2850 — push past the Champion toward chess.com bot levels.",
+        "preferred_gambits": [],
+        "default_depth": 4,
+        "weights": EvalWeights(
+            name="Stockfish 17",
+            pawn_val=100.0,
+            knight_val=320.0,
+            bishop_val=330.0,
+            rook_val=500.0,
+            queen_val=900.0,
+            pst_weight=1.0,
+            mobility_weight=10.0,
+            center_control_weight=18.0,
+            king_attack_weight=14.0,
+            king_safety_weight=26.0,
+            development_weight=20.0,
+            open_file_weight=16.0,
+            bishop_pair_weight=40.0,
+            passed_pawn_weight=32.0,
+            pawn_structure_weight=-16.0,
+            gambit_aggression=1.0
+        )
+    },
     # v1.10: Maia-3 — human-like neural net trained on millions of human games.
     # Elo-conditioned (500-2600): plays like a typical human of the chosen level.
     # Served through the ONNX runtime, NOT the alpha-beta evaluator (no book).
@@ -247,7 +276,8 @@ class ChessBot:
         depth: int = 4,
         max_time: float = 1.0,
         move_history: Optional[List[str]] = None,
-        maia_elo: Optional[float] = None
+        maia_elo: Optional[float] = None,
+        sf_elo: Optional[float] = None
     ) -> Tuple[Optional[chess.Move], Dict[str, Any]]:
         """
         Chooses the best move for the bot:
@@ -262,15 +292,21 @@ class ChessBot:
 
         # 1. Opening book check (only if the move history really leads to this position;
         #    otherwise e.g. an empty history on a mid-game FEN would "match" the first book move)
-        # v1.10: maia3 routes to its own ONNX human-model engine — no gambit book,
-        # the network has its own human opening style. Falls back to the normal
-        # search when onnxruntime/the model file is unavailable (static hosts).
+        # v1.10/v1.11: maia3 & stockfish route to their own engines — no gambit
+        # book (the NN has its own human style; SF computes everything). They
+        # fall back to the normal search when their engine is unavailable.
         if self.personality_id == "maia3" and maia_elo is not None:
             from .maia_bot import available as maia_available, choose_maia_move
             if maia_available():
                 maia_move, maia_info = choose_maia_move(board, elo=maia_elo)
                 if maia_move is not None:
                     return maia_move, maia_info
+        if self.personality_id == "stockfish" and sf_elo is not None:
+            from .sf_bot import available as sf_available, choose_sf_move
+            if sf_available():
+                sf_move, sf_info = choose_sf_move(board, elo=sf_elo)
+                if sf_move is not None:
+                    return sf_move, sf_info
         book_move_uci, matched_gambit_name = (None, None)
 
         if self._history_matches_board(move_history_uci, board):

@@ -136,10 +136,11 @@ class TestPerPersonalityWeights(unittest.TestCase):
         from app.server import get_personalities
         result = get_personalities()
         ids = [p["id"] for p in result["personalities"]]
-        # v1.8: website roster = championship top-3; bottom-3 retired from the UI
+        # v1.9: website roster = championship top-3 + Carlsen clone; bottom-3 retired
         self.assertIn("trained", ids)
         self.assertIn("kasparov", ids)
         self.assertIn("morphy", ids)
+        self.assertIn("carlsen", ids)
         self.assertNotIn("alien_gambit", ids)
         self.assertNotIn("tal", ids)
         self.assertNotIn("rosen_trap", ids)

@@ -126,6 +126,29 @@ def get_single_gambit(gambit_id: str):
 WEBSITE_ROSTER = ("trained", "kasparov", "morphy", "carlsen", "maia3")
 
 
+@app.get("/api/health/maia3")
+def health_maia3():
+    """v1.10 ops check: is the Maia-3 ONNX engine usable on this host?"""
+    from app.engine.maia_bot import MODEL_PATH, available, choose_maia_move
+    import time as _time
+    ok = available()
+    out: Dict[str, Any] = {
+        "onnxruntime_available": ok,
+        "model_path_exists": os.path.exists(MODEL_PATH),
+    }
+    if ok:
+        import chess as _chess
+        t0 = _time.time()
+        mv, info = choose_maia_move(_chess.Board(), elo=1000)
+        out["sample_move"] = mv.uci() if mv else None
+        out["latency_ms"] = round((_time.time() - t0) * 1000)
+        out["wdl"] = info.get("wdl")
+        out["status"] = "ok" if mv else "no_move"
+    else:
+        out["status"] = "fallback (onnxruntime or model missing)"
+    return out
+
+
 @app.get("/api/personalities")
 def get_personalities():
     """Returns list of bot personalities with their descriptions and traits."""

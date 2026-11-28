@@ -120,7 +120,7 @@ def get_single_gambit(gambit_id: str):
 # Championship tournament (tournament_championship/, 1222 games, double round-robin):
 # ranked all six styles 1-6. Bottom-3 (rosen_trap, tal, alien_gambit) are retired from
 # the website roster; they stay in BOT_PERSONALITIES for training gates and arena runs.
-WEBSITE_ROSTER = ("trained", "kasparov", "morphy")
+WEBSITE_ROSTER = ("trained", "kasparov", "morphy", "carlsen")
 
 
 @app.get("/api/personalities")

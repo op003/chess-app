@@ -996,6 +996,7 @@ select:focus {
                         <option value="trained">&#129302; Custom Trained Bot (Champion)</option>
                         <option value="kasparov">&#128081; Garry Kasparov (Runner-up)</option>
                         <option value="morphy">&#9876;&#65039; Paul Morphy (Third Place)</option>
+                        <option value="carlsen">&#128025; Magnus Carlsen (Style Clone)</option>
                     </select>
                 </div>
                 <div class="control-row">
@@ -1419,6 +1420,13 @@ const FALLBACK_PERSONALITIES = [
         preferred_gambits: ["alien_gambit", "halloween_gambit", "danish_gambit"],
         default_depth: 4,
         weights: { ...DEFAULT_WEIGHTS, name: "Alien Gambit", pawn_val: 78, knight_val: 330, bishop_val: 340, rook_val: 480, queen_val: 940, mobility_weight: 16, center_control_weight: 18, king_attack_weight: 44, king_safety_weight: 5, development_weight: 26, open_file_weight: 20, bishop_pair_weight: 40, gambit_aggression: 3.0 }
+    },
+    {
+        id: "carlsen", name: "Magnus Carlsen (Style Clone)", avatar: "🐐",
+        description: "Style clone from 11,013 real Lichess games: universal openings (1.e4/1.d4/1.c4/1.Nf3 + Modern setups), fast kingside castling, and relentless endgame grinding — wins even from worse positions.",
+        preferred_gambits: [],
+        default_depth: 4,
+        weights: { ...DEFAULT_WEIGHTS, name: "Carlsen Style Clone", pawn_val: 100, knight_val: 320, bishop_val: 330, rook_val: 500, queen_val: 900, mobility_weight: 10, center_control_weight: 18, king_attack_weight: 14, king_safety_weight: 26, development_weight: 20, open_file_weight: 16, bishop_pair_weight: 40, passed_pawn_weight: 32, pawn_structure_weight: -16, gambit_aggression: 1.0 }
     },
     {
         id: "trained", name: "Custom Trained AI Bot", avatar: "🤖",
@@ -4511,7 +4519,7 @@ window.onload = () => {
          border:1px solid #30363d; border-radius:999px; padding:4px 12px;
          pointer-events:none; user-select:none; box-shadow:0 2px 8px rgba(0,0,0,0.35);"
          title="Gambit Master — league-trained bots, game-over overlay, promotion fix, Alien Gambit">
-        ♟️ Gambit Master · v1.8 Beta
+        ♟️ Gambit Master · v1.9 Beta
     </div>
 </body>
 </html>

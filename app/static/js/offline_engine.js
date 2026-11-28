@@ -258,6 +258,13 @@ const FALLBACK_PERSONALITIES = [
         weights: { ...DEFAULT_WEIGHTS, name: "Alien Gambit", pawn_val: 78, knight_val: 330, bishop_val: 340, rook_val: 480, queen_val: 940, mobility_weight: 16, center_control_weight: 18, king_attack_weight: 44, king_safety_weight: 5, development_weight: 26, open_file_weight: 20, bishop_pair_weight: 40, gambit_aggression: 3.0 }
     },
     {
+        id: "carlsen", name: "Magnus Carlsen (Style Clone)", avatar: "🐐",
+        description: "Style clone from 11,013 real Lichess games: universal openings, fast kingside castling, and relentless endgame grinding — wins even from worse positions.",
+        preferred_gambits: [],
+        default_depth: 4,
+        weights: { ...DEFAULT_WEIGHTS, name: "Carlsen Style Clone", pawn_val: 100, knight_val: 320, bishop_val: 330, rook_val: 500, queen_val: 900, mobility_weight: 10, center_control_weight: 18, king_attack_weight: 14, king_safety_weight: 26, development_weight: 20, open_file_weight: 16, bishop_pair_weight: 40, passed_pawn_weight: 32, pawn_structure_weight: -16, gambit_aggression: 1.0 }
+    },
+    {
         id: "trained", name: "Custom Trained AI Bot", avatar: "🤖",
         description: "Trained by reinforcement learning and master games to master aggressive gambit play.",
         preferred_gambits: [],

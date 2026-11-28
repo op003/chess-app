@@ -1,0 +1,19 @@
+{
+  "name": "Trained Magnus Carlsen (Style Clone) (Gen 6)",
+  "pawn_val": 137.97,
+  "knight_val": 324.75,
+  "bishop_val": 370.0,
+  "rook_val": 500.0,
+  "queen_val": 900.0,
+  "pst_weight": 1.0,
+  "mobility_weight": 9.45,
+  "center_control_weight": 13.76,
+  "king_attack_weight": 12.06,
+  "king_safety_weight": 31.9,
+  "development_weight": 19.42,
+  "open_file_weight": 20.84,
+  "bishop_pair_weight": 37.64,
+  "passed_pawn_weight": 38.78,
+  "pawn_structure_weight": -21.37,
+  "gambit_aggression": 1.02
+}

@@ -511,3 +511,70 @@ def find_gambit_continuation(played_moves: List[str], preferred_gambit_id: Optio
     """
     move_uci, _ = find_gambit_continuation_with_name(played_moves, preferred_gambit_id)
     return move_uci
+
+
+# ==================== CARLSEN REPERTOIRE BOOK (position-keyed) ====================
+# Built from Magnus Carlsen's real Lichess games (dataset: jishanshaikh4/chess-games-dataset,
+# 11,013 games as @DrNykterstein/@DrDrunkenstein). For every position within the first
+# 16 plies where it was HIS turn (>= 4 occurrences), the book stores the moves he chose
+# with their frequencies. Lookup samples weighted-random among those moves, reproducing
+# his real repertoire distribution (1.e4 54%, 1.d4 48%, 1.c4 17%, 1.Nf3 9% ... of his
+# White games; 1...c5/1...e5/1...d5/1...g6 mix vs 1.e4, etc.).
+import json as _json
+import os as _os
+
+_CARLSEN_BOOK_PATH = _os.path.join(_os.path.dirname(__file__), "carlsen_book.json")
+_carlsen_book: Optional[dict] = None
+
+
+def _load_carlsen_book() -> dict:
+    global _carlsen_book
+    if _carlsen_book is None:
+        try:
+            with open(_CARLSEN_BOOK_PATH, "r") as f:
+                _carlsen_book = _json.load(f)
+        except Exception:
+            _carlsen_book = {}
+    return _carlsen_book
+
+
+def find_carlsen_continuation(played_moves: List[str], max_plies: int = 16) -> Optional[str]:
+    """
+    Position-keyed book from Carlsen's real games. Returns a UCI move for the current
+    position (sampled among his actual choices, weighted by frequency), or None when
+    the position is outside the book (or the history is illegal/unavailable).
+    """
+    try:
+        import chess
+    except Exception:
+        return None
+    book = _load_carlsen_book()
+    if not book or len(played_moves) > max_plies:
+        return None
+    board = chess.Board()
+    for uci in played_moves:
+        try:
+            mv = chess.Move.from_uci(uci)
+        except Exception:
+            return None
+        if mv not in board.legal_moves:
+            return None
+        board.push(mv)
+    key = " ".join(board.fen().split()[:4])
+    entry = book.get(key)
+    if not entry:
+        return None
+    candidates = entry.get("alt") or {entry.get("move", ""): entry.get("n", 1)}
+    legal = {}
+    for uci, n in candidates.items():
+        try:
+            mv = chess.Move.from_uci(uci)
+        except Exception:
+            continue
+        if mv in board.legal_moves:
+            legal[uci] = n
+    if not legal:
+        return None
+    moves_list = list(legal.keys())
+    weights = [max(1, int(n)) for n in legal.values()]
+    return random.choices(moves_list, weights=weights, k=1)[0]

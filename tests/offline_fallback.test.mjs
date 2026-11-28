@@ -30,6 +30,7 @@ check(!ids.includes('alien_gambit') && !ids.includes('tal') && !ids.includes('ro
     `retired bots hidden from roster (got: ${ids.join(', ')})`);
 check(ids.includes('trained') && ids.includes('kasparov') && ids.includes('morphy'),
     'roster includes the championship top-3');
+check(ids.includes('carlsen'), 'roster includes the Carlsen style clone');
 const alien = { weights: engine.getPersonalityWeights('alien_gambit') };
 check(alien.weights.gambit_aggression === 3.0, 'alien personality keeps its 300% aggression (internal)');
 check(alien.weights.king_safety_weight === 5.0, 'alien weights include the king_safety term (internal)');

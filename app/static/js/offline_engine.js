@@ -265,6 +265,13 @@ const FALLBACK_PERSONALITIES = [
         weights: { ...DEFAULT_WEIGHTS, name: "Carlsen Style Clone", pawn_val: 100, knight_val: 320, bishop_val: 330, rook_val: 500, queen_val: 900, mobility_weight: 10, center_control_weight: 18, king_attack_weight: 14, king_safety_weight: 26, development_weight: 20, open_file_weight: 16, bishop_pair_weight: 40, passed_pawn_weight: 32, pawn_structure_weight: -16, gambit_aggression: 1.0 }
     },
     {
+        id: "maia3", name: "Maia-3 (Human-like AI)", avatar: "🧠",
+        description: "Neural network trained on millions of real human games. Elo-conditioned 500-2600 — dial it to your chess.com level for a realistic human sparring partner.",
+        preferred_gambits: [],
+        default_depth: 4,
+        weights: { ...DEFAULT_WEIGHTS, name: "Maia-3 Human-like", pawn_val: 100, knight_val: 320, bishop_val: 330, rook_val: 500, queen_val: 900, mobility_weight: 10, center_control_weight: 18, king_attack_weight: 14, king_safety_weight: 26, development_weight: 20, open_file_weight: 16, bishop_pair_weight: 40, passed_pawn_weight: 32, pawn_structure_weight: -16, gambit_aggression: 1.0 }
+    },
+    {
         id: "trained", name: "Custom Trained AI Bot", avatar: "🤖",
         description: "Trained by reinforcement learning and master games to master aggressive gambit play.",
         preferred_gambits: [],

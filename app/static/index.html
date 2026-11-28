@@ -997,7 +997,13 @@ select:focus {
                         <option value="kasparov">&#128081; Garry Kasparov (Runner-up)</option>
                         <option value="morphy">&#9876;&#65039; Paul Morphy (Third Place)</option>
                         <option value="carlsen">&#128025; Magnus Carlsen (Style Clone)</option>
+                        <option value="maia3">&#129504; Maia-3 (Human-like AI)</option>
                     </select>
+                </div>
+                <div class="control-row" id="maia-elo-row" style="display:none;">
+                    <label for="maia-elo-slider">Maia Elo:</label>
+                    <input type="range" id="maia-elo-slider" min="500" max="2600" step="100" value="1000">
+                    <span id="maia-elo-value" style="font-weight:700; width:40px;">1000</span>
                 </div>
                 <div class="control-row">
                     <label for="depth-slider">Engine Depth:</label>
@@ -1427,6 +1433,13 @@ const FALLBACK_PERSONALITIES = [
         preferred_gambits: [],
         default_depth: 4,
         weights: { ...DEFAULT_WEIGHTS, name: "Carlsen Style Clone", pawn_val: 100, knight_val: 320, bishop_val: 330, rook_val: 500, queen_val: 900, mobility_weight: 10, center_control_weight: 18, king_attack_weight: 14, king_safety_weight: 26, development_weight: 20, open_file_weight: 16, bishop_pair_weight: 40, passed_pawn_weight: 32, pawn_structure_weight: -16, gambit_aggression: 1.0 }
+    },
+    {
+        id: "maia3", name: "Maia-3 (Human-like AI)", avatar: "🧠",
+        description: "Neural network trained on millions of real human games. Elo-conditioned 500-2600 — dial it to your chess.com level for a realistic human sparring partner.",
+        preferred_gambits: [],
+        default_depth: 4,
+        weights: { ...DEFAULT_WEIGHTS, name: "Maia-3 Human-like", pawn_val: 100, knight_val: 320, bishop_val: 330, rook_val: 500, queen_val: 900, mobility_weight: 10, center_control_weight: 18, king_attack_weight: 14, king_safety_weight: 26, development_weight: 20, open_file_weight: 16, bishop_pair_weight: 40, passed_pawn_weight: 32, pawn_structure_weight: -16, gambit_aggression: 1.0 }
     },
     {
         id: "trained", name: "Custom Trained AI Bot", avatar: "🤖",
@@ -4046,6 +4059,15 @@ class GambitChessApp {
             pSelect.onchange = (e) => this.selectPersonality(e.target.value);
         }
 
+        // v1.10: Maia-3 Elo dial — visible only when Maia-3 is the opponent
+        const maiaSlider = document.getElementById('maia-elo-slider');
+        if (maiaSlider) {
+            maiaSlider.oninput = (e) => {
+                const span = document.getElementById('maia-elo-value');
+                if (span) span.textContent = e.target.value;
+            };
+        }
+
         // Gambit Select
         const gSelect = document.getElementById('gambit-select');
         if (gSelect) {
@@ -4131,6 +4153,9 @@ class GambitChessApp {
         this.currentPersonality = pId;
         const pSelect = document.getElementById('personality-select');
         if (pSelect) pSelect.value = pId;
+        // v1.10: show the Elo dial only for the Maia-3 human-like bot
+        const maiaRow = document.getElementById('maia-elo-row');
+        if (maiaRow) maiaRow.style.display = pId === 'maia3' ? 'flex' : 'none';
 
         fetch('/api/personalities')
             .then(res => res.json())
@@ -4243,7 +4268,10 @@ class GambitChessApp {
                     moves: this.movesList,
                     personality: this.currentPersonality,
                     preferred_gambit: this.currentGambit ? this.currentGambit.id : null,
-                    depth: this.depth
+                    depth: this.depth,
+                    elo: this.currentPersonality === 'maia3'
+                        ? parseFloat((document.getElementById('maia-elo-slider') || {value: 1000}).value)
+                        : null
                 })
             });
             if (res.ok) data = await res.json();
@@ -4519,7 +4547,7 @@ window.onload = () => {
          border:1px solid #30363d; border-radius:999px; padding:4px 12px;
          pointer-events:none; user-select:none; box-shadow:0 2px 8px rgba(0,0,0,0.35);"
          title="Gambit Master — league-trained bots, game-over overlay, promotion fix, Alien Gambit">
-        ♟️ Gambit Master · v1.9 Beta
+        ♟️ Gambit Master · v1.10 Beta
     </div>
 </body>
 </html>

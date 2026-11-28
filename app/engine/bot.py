@@ -5,7 +5,7 @@ from typing import Optional, Tuple, Dict, Any, List
 import chess
 from .evaluator import Evaluator, EvalWeights
 from .search import SearchEngine
-from .openings import GAMBITS, find_gambit_continuation_with_name, get_gambit_by_id
+from .openings import GAMBITS, find_gambit_continuation_with_name, get_gambit_by_id, find_carlsen_continuation
 
 BOT_PERSONALITIES: Dict[str, Dict[str, Any]] = {
     "tal": {
@@ -132,6 +132,38 @@ BOT_PERSONALITIES: Dict[str, Dict[str, Any]] = {
         "preferred_gambits": [],
         "default_depth": 4,
         "weights": EvalWeights(name="Trained Bot")
+    },
+    # Style clone built from Magnus Carlsen's real Lichess games (11,013 games).
+    # Opening book: app/engine/carlsen_book.json (position-keyed, his real choices).
+    # Weights from measured style: fast castling + survival (king_safety 26),
+    # endgame grinding (passed_pawn 32, structure -16), low sac aggression (14/1.0),
+    # clean development (20) — see analysis/carlsen_style.json.
+    "carlsen": {
+        "id": "carlsen",
+        "name": "Magnus Carlsen (Style Clone)",
+        "avatar": "🐐",
+        "description": "Style clone from 11,013 real Lichess games: universal openings (1.e4/1.d4/1.c4/1.Nf3 + Modern setups), fast kingside castling, and relentless endgame grinding — wins even from worse positions.",
+        "preferred_gambits": [],
+        "default_depth": 4,
+        "weights": EvalWeights(
+            name="Carlsen Style Clone",
+            pawn_val=100.0,
+            knight_val=320.0,
+            bishop_val=330.0,
+            rook_val=500.0,
+            queen_val=900.0,
+            pst_weight=1.0,
+            mobility_weight=10.0,
+            center_control_weight=18.0,
+            king_attack_weight=14.0,
+            king_safety_weight=26.0,
+            development_weight=20.0,
+            open_file_weight=16.0,
+            bishop_pair_weight=40.0,
+            passed_pawn_weight=32.0,
+            pawn_structure_weight=-16.0,
+            gambit_aggression=1.0
+        )
     }
 }
 
@@ -201,9 +233,15 @@ class ChessBot:
         #    otherwise e.g. an empty history on a mid-game FEN would "match" the first book move)
         book_move_uci, matched_gambit_name = (None, None)
         if self._history_matches_board(move_history_uci, board):
-            book_move_uci, matched_gambit_name = find_gambit_continuation_with_name(
-                move_history_uci, self.preferred_gambit_id
-            )
+            if self.personality_id == "carlsen":
+                # Position-keyed repertoire book built from Carlsen's real games
+                carlsen_uci = find_carlsen_continuation(move_history_uci)
+                if carlsen_uci:
+                    book_move_uci, matched_gambit_name = carlsen_uci, "Carlsen Repertoire"
+            if not book_move_uci:
+                book_move_uci, matched_gambit_name = find_gambit_continuation_with_name(
+                    move_history_uci, self.preferred_gambit_id
+                )
         if book_move_uci:
             try:
                 book_move = chess.Move.from_uci(book_move_uci)

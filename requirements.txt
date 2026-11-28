@@ -1,0 +1,6 @@
+fastapi>=0.165.0
+python-chess>=1.999
+uvicorn[standard]>=0.54.0
+websockets>=12.0
+# v1.10: Maia-3 human-like ONNX bot (models_maia/maia3-23m.fp16.onnx)
+onnxruntime>=1.17,<2

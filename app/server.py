@@ -77,6 +77,8 @@ class MoveRequest(BaseModel):
     preferred_gambit: Optional[str] = None
     depth: int = 4
     custom_weights: Optional[Dict[str, Any]] = None
+    # v1.10: Maia-3 Elo conditioning (500-2600, default 1000 — chess.com target band)
+    elo: Optional[float] = None
 
 
 class EvalRequest(BaseModel):
@@ -120,7 +122,8 @@ def get_single_gambit(gambit_id: str):
 # Championship tournament (tournament_championship/, 1222 games, double round-robin):
 # ranked all six styles 1-6. Bottom-3 (rosen_trap, tal, alien_gambit) are retired from
 # the website roster; they stay in BOT_PERSONALITIES for training gates and arena runs.
-WEBSITE_ROSTER = ("trained", "kasparov", "morphy", "carlsen")
+# v1.10: Maia-3 human-like ONNX bot joins the website roster (5th bot).
+WEBSITE_ROSTER = ("trained", "kasparov", "morphy", "carlsen", "maia3")
 
 
 @app.get("/api/personalities")
@@ -176,7 +179,8 @@ def request_bot_move(req: MoveRequest):
         board,
         depth=min(6, max(1, req.depth)),
         max_time=1.5,
-        move_history=req.moves
+        move_history=req.moves,
+        maia_elo=((req.elo if req.elo is not None else 1000.0) if req.personality == "maia3" else None)
     )
 
     if not best_move or best_move not in board.legal_moves:
@@ -213,7 +217,10 @@ def request_bot_move(req: MoveRequest):
         "nodes": stats.get("nodes", 0),
         "depth": stats.get("depth", req.depth),
         "time": stats.get("time", 0.0),
-        "comment": comment
+        "comment": comment,
+        # v1.10: Maia-3 extras (None for other personalities)
+        "maia_elo": stats.get("maia_elo"),
+        "wdl": stats.get("wdl")
     }
 
 

@@ -122,5 +122,27 @@ const result3 = app.checkGameOver();
 check(result3 === true || !el('game-over-overlay').classList._s.has('active') || el('game-over-icon').textContent === '🤝',
     '50-move draw path does not crash (result3=' + result3 + ')');
 
+// Scenario 4 (v1.13): resignation — button exists and resignGame ends the game as a loss
+check(html.includes('id="btn-resign"'), 'resign button exists in the UI');
+const resignSrc = mainJs.match(/    resignGame\(\) \{[\s\S]*?\n    \}\n/);
+check(Boolean(resignSrc), 'resignGame() method defined in the app');
+if (resignSrc) {
+    const app2 = {
+        _gameOverShown: false, userColor: 'w',
+        sounds: { playVictory() {} },
+        setBotSpeech(t) { app2.speech = t; },
+        showGameOver(icon, title, sub) { app2.icon = icon; app2.title = title; app2.sub = sub; app2._gameOverShown = true; },
+    };
+    const fn = new Function('return function resignGame() {' + resignSrc[0].slice(resignSrc[0].indexOf('{') + 1, resignSrc[0].lastIndexOf('}')) + '}')();
+    fn.call(app2);
+    check(app2._gameOverShown === true, 'resignGame triggers the game-over overlay');
+    check((app2.title || '').includes('Resign'), 'overlay title mentions resign');
+    check((app2.sub || '').includes('ยอมแพ้'), 'subtitle marks the resignation');
+    check((app2.speech || '').length > 0, 'bot speech responds to resignation');
+    // double-resign guard
+    fn.call(app2);
+    check((app2.title || '').split('Resign').length === 2, 'double resign does not re-trigger');
+}
+
 console.log(failures === 0 ? '\n🎉 ALL GAME-OVER TESTS PASSED' : `\n💥 ${failures} FAILURES`);
 process.exit(failures === 0 ? 0 : 1);

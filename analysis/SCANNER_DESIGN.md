@@ -27,3 +27,9 @@
 - Teach Mode: คลิกตัวหมาก 12 ปุ่ม → คลิกช่องจริงบนภาพ 2-3 ช่อง/ตัว → เก็บ template ใน localStorage (จำเป็นสำหรับสกิน chess.com/lichess; default bank = Unicode glyphs เหมาะกับกระดานที่วาดเป็นตัวอักษร)
 - ยังไม่ทำ: Share room (ผู้ดูต้องขออนุญาต) — เฟสถัดไป
 - Known limits: อ่าน ~2Hz; ต้องลากกรอบใหม่เมื่อย้าย/ย่อหน้าต่าง; turn เลือกมือ (ยังไม่ auto-detect); template Unicode จับสกินกราฟิกของ chess.com ไม่ค่อยตรง → ต้อง teach ก่อน
+
+## Hotfix (28 พ.ย.): รองรับมือถือ (PR #18)
+- สาเหตุ: `getDisplayMedia` มีเฉพาะ desktop browser — มือถือ/แท็บเล็ตไม่มี API นี้เลย
+- เพิ่มโหมด "จากภาพหน้าจอ": เลือกไฟล์แคปหน้าจอ หรือ Ctrl+V วางรูป → pipeline เดิมรันบนภาพนิ่ง (ลากกรอบ → อ่าน → SF17 → ลูกศร) — useMedia() ทำให้ video/img ใช้โค้ดเดียวกัน
+- feature detection บอกสาเหตุชัด (HTTPS / ไม่มี API)
+- บทเรียน: ตอน patch JS ด้วย python ต้องยืนยัน replace สำเร็จทุกจุด (state fields หลุดไป 1 จุด — ไม่พังเพราะ useMedia กำหนดให้ก่อนใช้ แต่ยึด pattern ว่า set ก่อน read เสมอ)

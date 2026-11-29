@@ -165,7 +165,8 @@
         lastFen: null, lastAnalyzedAt: 0, analyzing: false,
         bestMove: null,             // {from,to,san,evalCp}
         evalCp: null,
-        video: null, canvas: null, overlay: null, work: null,
+        video: null, media: null, mediaW: 0, mediaH: 0, isImage: false,
+        canvas: null, overlay: null, work: null,
         loopTimer: null, teachingChar: null,
         fpsHint: 450,
     };

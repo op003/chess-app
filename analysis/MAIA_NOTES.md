@@ -34,3 +34,18 @@
 - sf_bot.py: persistent SimpleEngine + respawn เมื่อ crash; /api/health/stockfish ✓ บน prod (cold 1.6s)
 - **pkill กับดัก**: `pkill -f "sf17-bin"` ฆ่า shell ตัวเองเพราะ pattern อยู่ใน cmdline ของตัวเอง → ใช้ `pkill -x stockfish17`; pytest ค้างจริงที่ตอนแรกคือ SF child process ค้าง pipe — แก้ด้วย tearDownClass → _reset_engine()
 - NNUE nets: LFS pointer บน master (โหลดไม่ได้ใน sandbox) — tag sf_17 ใช้ nn-1111cefa1111 (75MB) + nn-37f18f62d772 (3.5MB) ซึ่งเป็นไฟล์จริงใน official-stockfish/networks (clone 4GB ได้)
+
+## swaits/hikaru (MIT) → port เป็น analysis/win_streak_mc.py (29 พ.ย.)
+- ไอเดีย: เทียบ win-streak จริง vs Monte Carlo (จำลองผลเดิมด้วย Elo expectancy + draw curve 0.33·exp(-0.01·Δ^0.88))
+- รันบนข้อมูลจริง Magnus (Lichess): บัญชีรอง DrDrunkenstein 989 เกม (streak ยาวสุด 20, P≥20 = 18.6% ปกติ) | บัญชีหลัก DrNykterstein 10,024 เกม: streak ≥4 เกินคาด ~2-3.5 เท่าทุกความยาว, เจอ streak 47 เกม (P≥47 = 0.00% ใน 1500 จักรวาล) → "มือร้อน" มีจริงเกินสิ่งที่ Elo ทำนาย
+- ใช้ต่อได้: รันกับ PGN ของ user (chess.com API archive) เพื่อวัดว่า field test ของเขา "ร้อน/ปกติ" — เขียนเวอร์ชันรับ PGN ของ chess.com ได้ทันที (header เหมือนกันแต่ชื่อ header ต่างนิด: UTCDate/UTCTime มีเหมือนกัน)
+
+## lc0 ชำแหละ (LeelaChessZero/lc0, GPLv3) — สเปก encoder ที่เปิดเผยแล้ว (29 พ.ย.)
+จาก src/neural/encoder.cc + chess/types.h + trainingdata/trainingdata.cc:
+- Square: **a1=0, b1=1 ... h8=63** (rank-major), Flip = idx^56; BitBoard bit i = square i
+- Plane layout: block 0 = ตำแหน่งปัจจุบัน, 13 planes/block (0-5 our PNBRQK, 6-11 their PNBRQK, 12 reps), 8 blocks (kAuxPlaneBase=104)
+- Aux: 104=our-OOO, 105=our-OO, 106=their-OOO, 107=their-OO (INPUT_CLASSICAL_112_PLANE), 108=we_are_black, 109=**rule50 raw** (non-hectoplies), 110=zeros, **111=all ones**
+- History: FillEmptyHistory ใช้ oldest-known เติมช่องที่ขาด; Mirror สลับทุก step ย้อนหลัง (toggle เฉพาะเมื่อมี position จริง)
+- Writer: `ReverseBitsInBytes` ต่อ byte → unpackbits(MSB-first) คืน bit v = square v → **NN vector order = a1..h1,a2..h8 (mode C)**
+- maia chunkparser reader: rule50 = count/99 (ต่างจาก lc0 raw!), move_count=0, plane111=ones, PIECES="PNBRQKpnbrqk"
+**สถานะการรื้อฟื้น Maia-1→ONNX: ยังไม่ผ่าน** — ทดสอบ mode C/D × block order × mirror × rule50 บนกราฟที่ตรงกับ TF ground truth แล้ว policy ยังเพี้ยนทุกคอมโบ (startpos ไม่ออก e4/d4) → ยังมีตัวแปรที่ไม่รู้ (น่าจะใน writer ของ pipeline supervised ของ maia เอง ไม่ใช่ lc0 writer ปัจจุบัน) — หยุดแค่นี้ก่อน ใช้ Maia-3 ต่อ (ทำงานสมบูรณ์แล้ว)

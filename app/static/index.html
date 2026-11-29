@@ -20,6 +20,12 @@
     --board-dark: #739552;
     --board-last-move: rgba(245, 158, 11, 0.5);
     --board-check: rgba(239, 68, 68, 0.7);
+    --bg-inset: #0d1117;
+    --bg-panel: #111827;
+    --border-row: #1f2633;
+    --eval-bar-bg: #2b2b2b;
+    --bubble-bg: #1e293b;
+    --bubble-text: #e2e8f0;
 }
 
 * {
@@ -101,7 +107,7 @@ body {
 .eval-bar-container {
     width: 24px;
     height: 560px;
-    background: #2b2b2b;
+    background: var(--eval-bar-bg);
     border-radius: 6px;
     overflow: hidden;
     display: flex;
@@ -322,13 +328,13 @@ body {
 }
 
 .bot-speech-bubble {
-    background: #1e293b;
+    background: var(--bubble-bg);
     border-left: 3px solid var(--accent);
     padding: 10px 14px;
     border-radius: 6px;
     font-size: 13px;
     font-style: italic;
-    color: #e2e8f0;
+    color: var(--bubble-text);
     margin-bottom: 12px;
 }
 
@@ -357,7 +363,7 @@ body {
 }
 
 select, input[type="range"] {
-    background: #0d1117;
+    background: var(--bg-inset);
     border: 1px solid var(--border-color);
     color: var(--text-primary);
     padding: 6px 10px;
@@ -446,7 +452,7 @@ select:focus {
 
 /* Gambit Info Box */
 .gambit-card {
-    background: #111827;
+    background: var(--bg-panel);
     border: 1px solid var(--border-color);
     border-radius: 8px;
     padding: 14px;
@@ -516,7 +522,7 @@ select:focus {
     overflow-y: auto;
     border: 1px solid var(--border-color);
     border-radius: 6px;
-    background: #0d1117;
+    background: var(--bg-inset);
 }
 
 .moves-table {
@@ -527,7 +533,7 @@ select:focus {
 
 .moves-table td {
     padding: 6px 12px;
-    border-bottom: 1px solid #1f2633;
+    border-bottom: 1px solid var(--border-row);
 }
 
 .col-num {
@@ -595,7 +601,7 @@ select:focus {
 }
 
 .training-progress-container {
-    background: #0d1117;
+    background: var(--bg-inset);
     border: 1px solid var(--border-color);
     border-radius: 8px;
     padding: 16px;
@@ -625,7 +631,7 @@ select:focus {
 }
 
 .metric-pill {
-    background: #1e293b;
+    background: var(--bubble-bg);
     padding: 10px;
     border-radius: 6px;
     display: flex;
@@ -700,7 +706,7 @@ select:focus {
 .rev-accuracy-card {
     display: flex;
     align-items: center;
-    background: #0d1117;
+    background: var(--bg-inset);
     border: 1px solid var(--border-color);
     border-radius: 10px;
     padding: 16px 20px;
@@ -753,7 +759,7 @@ select:focus {
 
 /* Evaluation Chart */
 .rev-chart-container {
-    background: #0d1117;
+    background: var(--bg-inset);
     border: 1px solid var(--border-color);
     border-radius: 8px;
     padding: 12px;
@@ -777,7 +783,7 @@ select:focus {
 
 /* Stepper & Active Move Card */
 .rev-stepper-box {
-    background: #111827;
+    background: var(--bg-panel);
     border: 1px solid var(--border-color);
     border-radius: 8px;
     padding: 14px;
@@ -792,7 +798,7 @@ select:focus {
 }
 
 .rev-move-card {
-    background: #1e293b;
+    background: var(--bubble-bg);
     border-radius: 8px;
     padding: 14px;
     border-left: 4px solid var(--accent);
@@ -843,7 +849,7 @@ select:focus {
 .rev-explanation {
     font-size: 13px;
     line-height: 1.4;
-    color: #e2e8f0;
+    color: var(--bubble-text);
     margin-bottom: 8px;
 }
 
@@ -870,7 +876,7 @@ select:focus {
 
 /* Move Breakdown */
 .rev-breakdown-container {
-    background: #0d1117;
+    background: var(--bg-inset);
     border: 1px solid var(--border-color);
     border-radius: 8px;
     padding: 12px;
@@ -941,6 +947,83 @@ select:focus {
     }
 }
 
+
+/* ===== v1.14: Theme system — board themes / UI light mode / theme picker ===== */
+body[data-board="green"]  { --board-light:#ebecd0; --board-dark:#739552; }
+body[data-board="blue"]   { --board-light:#dee3e6; --board-dark:#8ca2ad; }
+body[data-board="wood"]   { --board-light:#f0d9b5; --board-dark:#b58863; }
+body[data-board="marble"] { --board-light:#eae8e1; --board-dark:#a7a396; }
+body[data-board="purple"] { --board-light:#e7ddf7; --board-dark:#8b76bb; }
+body[data-board="coral"]  { --board-light:#f7e3dd; --board-dark:#c4786b; }
+body[data-board="ice"]    { --board-light:#eaf3f8; --board-dark:#9dbdd1; }
+body[data-board="night"]  { --board-light:#a9b1bc; --board-dark:#5d6673; }
+
+body[data-ui="light"] {
+    --bg-main: #eef1f5;
+    --bg-card: #ffffff;
+    --bg-card-hover: #eef2f7;
+    --border-color: #d5dbe3;
+    --text-primary: #1c2431;
+    --text-secondary: #5f6c7d;
+    --bg-inset: #f7f9fb;
+    --bg-panel: #f2f5f9;
+    --border-row: #e6eaf0;
+    --eval-bar-bg: #d8dde3;
+    --bubble-bg: #eef3f8;
+    --bubble-text: #2a3644;
+}
+body[data-ui="light"] .navbar { box-shadow: 0 1px 6px rgba(20,30,50,.08); }
+body[data-ui="light"] .modal-box { box-shadow: 0 14px 40px rgba(20,30,50,.22); }
+body[data-ui="light"] .board-section { box-shadow: 0 2px 10px rgba(20,30,50,.06); }
+
+.theme-section-label {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: var(--text-secondary);
+    margin: 4px 0 8px;
+}
+.theme-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+    gap: 10px;
+    margin: 8px 0 20px;
+}
+.theme-swatch {
+    border: 2px solid var(--border-color);
+    border-radius: 10px;
+    padding: 6px;
+    cursor: pointer;
+    background: var(--bg-card-hover);
+    text-align: center;
+    transition: border-color .15s, box-shadow .15s;
+}
+.theme-swatch:hover { border-color: var(--text-secondary); }
+.theme-swatch.active { border-color: var(--accent); box-shadow: 0 0 10px var(--accent-glow); }
+.theme-swatch .mini-board {
+    width: 100%;
+    aspect-ratio: 1;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    grid-template-rows: repeat(4, 1fr);
+    border-radius: 6px;
+    overflow: hidden;
+}
+.theme-swatch .mini-board i { display: block; }
+.theme-swatch .label {
+    font-size: 11px;
+    color: var(--text-secondary);
+    margin-top: 6px;
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.theme-swatch.piece-swatch svg { width: 40px; height: 40px; display: inline-block; vertical-align: middle; }
+.ui-mode-row { display: flex; gap: 10px; margin-bottom: 6px; }
+.ui-mode-row .btn { flex: 1; }
+.ui-mode-row .btn.active { border-color: var(--accent); box-shadow: 0 0 10px var(--accent-glow); }
+
     </style>
 </head>
 <body>
@@ -955,6 +1038,7 @@ select:focus {
             <button class="btn btn-review" id="btn-open-review">&#128202; Game Review</button>
             <button class="btn btn-training" id="btn-open-training">&#129516; AI Training Lab</button>
             <button class="btn btn-secondary" id="btn-open-scan">&#128225; Live Scan</button>
+            <button class="btn btn-secondary" id="btn-open-theme">&#127912; ธีม</button>
             <button class="btn btn-secondary" id="btn-toggle-sound">&#128266; Sound: On</button>
         </div>
     </header>
@@ -1053,6 +1137,30 @@ select:focus {
             </div>
         </section>
     </main>
+
+    <!-- v1.14: Theme & Appearance Modal -->
+    <div class="modal-overlay" id="theme-modal">
+        <div class="modal-box" style="width:min(620px,94vw); max-height:92vh; overflow:auto;">
+            <div class="modal-header">
+                <h2>&#127912; ธีมและหน้าตา</h2>
+                <button class="modal-close" id="btn-close-theme">&times;</button>
+            </div>
+            <div style="padding:4px 2px 8px;">
+                <div class="theme-section-label">&#9823; ลายกระดาน</div>
+                <div class="theme-grid" id="board-theme-grid"></div>
+                <div class="theme-section-label">&#9812; ชุดหมาก</div>
+                <div class="theme-grid" id="piece-set-grid"></div>
+                <div class="theme-section-label">&#9788; โหมดหน้าจอ</div>
+                <div class="ui-mode-row">
+                    <button class="btn btn-secondary" id="ui-mode-dark">&#127769; ดาร์ก (Dark)</button>
+                    <button class="btn btn-secondary" id="ui-mode-light">&#9728;&#65039; ไลต์ (Light)</button>
+                </div>
+                <p style="font-size:11px; color:var(--text-secondary); margin-top:10px;">
+                    เปลี่ยนได้ทันทีแม้อยู่กลางเกม &mdash; ค่าที่เลือกถูกจดจำไว้ในเครื่องนี้อัตโนมัติ
+                </p>
+            </div>
+        </div>
+    </div>
 
     <!-- Promotion Modal -->
     <div class="modal-overlay" id="promotion-modal">
@@ -2495,6 +2603,59 @@ const PIECE_SVGS = {
     'q': `<svg viewBox="0 0 45 45"><g style="fill:#2b2b2b; stroke:#e0e0e0; stroke-width:1.2; stroke-linecap:round; stroke-linejoin:round;"><path d="m 9,26 c 8.5,-1.5 21,-1.5 27,0 l 2,-12 -7,11 -4,-15 -4.5,15 -4.5,-15 -4,15 -7,-11 2,12 z"/><path d="m 9,26 c 0,2 1.5,2 2.5,4 1,1.5 1,1 0.5,3.5 -1.5,1 -1.5,2.5 -1.5,2.5 -1.5,1.5 0.5,2.5 0.5,2.5 6.5,1 16.5,1 23,0 0,0 1.5,-1 0.5,-2.5 0,0 0,-1.5 -1.5,-2.5 -0.5,-2.5 -0.5,-2 0.5,-3.5 1,-2 2.5,-2 2.5,-4 -8.5,-1.5 -18.5,-1.5 -27,0 z"/><circle cx="6" cy="12" r="2"/><circle cx="14" cy="9" r="2"/><circle cx="22.5" cy="8" r="2"/><circle cx="31" cy="9" r="2"/><circle cx="39" cy="12" r="2"/></g></svg>`,
     'k': `<svg viewBox="0 0 45 45"><g style="fill:#2b2b2b; stroke:#e0e0e0; stroke-width:1.2; stroke-linecap:round; stroke-linejoin:round;"><path d="m 22.5,11.63 0,6"/><path d="m 20,13.63 5,0"/><path d="m 22.5,25 c 0,0 4.5,-7.5 3,-10.5 -1.5,-3 -6,-3 -7.5,0 -1.5,3 3,10.5 3,10.5"/><path d="m 11.5,37 c 5.5,3.5 15.5,3.5 21,0 0,0 1,-4.5 -1,-5.5 -2,-1 -6,2 -10,2 -4,0 -8,-3 -10,-2 -2,1 -1,5.5 -1,5.5"/><path d="m 11.5,30 c 5.5,-3 15.5,-3 21,0 0,0 2.5,-4.5 0,-6.5 -2.5,-2 -7.5,2 -10.5,2 -3,0 -8,-4 -10.5,-2 -2.5,2 0,6.5 0,6.5"/></g></svg>`
 };
+
+// === v1.14 THEME ENGINE START ===
+/**
+ * Piece set engine: regenerate SVGs from the pristine classic templates with
+ * different palettes. Switchable mid-game via applyPieceSet(); PIECE_SVGS stays
+ * the same object reference, so every renderer picks up the new set on re-render.
+ */
+const PIECE_TEMPLATES = Object.assign({}, PIECE_SVGS);
+
+function buildPieceSet(wFill, wStroke, bFill, bStroke) {
+    const out = {};
+    for (const key of Object.keys(PIECE_TEMPLATES)) {
+        let svg = PIECE_TEMPLATES[key];
+        if (key === key.toUpperCase()) {
+            // white pieces: fill #ffffff, outline/eye #222
+            svg = svg.split('#ffffff').join(wFill).split('#222').join(wStroke);
+        } else {
+            // black pieces: fill #2b2b2b, trim #e0e0e0, eye/cross #fff
+            svg = svg.split('#2b2b2b').join(bFill).split('#e0e0e0').join(bStroke).split('#fff').join(bStroke);
+        }
+        out[key] = svg;
+    }
+    return out;
+}
+
+const PIECE_SETS = {
+    classic: PIECE_TEMPLATES,
+    neo:  buildPieceSet('#f9f9f9', '#414141', '#35302c', '#d6d0c8'),
+    gold: buildPieceSet('#f2cf7e', '#7c5a10', '#3a2d16', '#d9b25c'),
+    neon: buildPieceSet('#f0f9ff', '#06b6d4', '#1e1b4b', '#e879f9'),
+};
+const PIECE_SET_LABELS = { classic: 'คลาสสิก', neo: 'โมเดิร์น', gold: 'ทองราชา', neon: 'นีออน' };
+
+function applyPieceSet(id) {
+    const srcSet = PIECE_SETS[id] || PIECE_TEMPLATES;
+    Object.assign(PIECE_SVGS, srcSet);
+    try { if (typeof localStorage !== 'undefined') localStorage.setItem('chess_theme_pieces', id); } catch (e) { /* private mode */ }
+}
+
+// Restore the saved piece set before the first board render (no flash of wrong set)
+try {
+    if (typeof localStorage !== 'undefined') {
+        const savedSet = localStorage.getItem('chess_theme_pieces');
+        if (savedSet && PIECE_SETS[savedSet] && savedSet !== 'classic') applyPieceSet(savedSet);
+    }
+} catch (e) { /* non-browser env */ }
+
+if (typeof window !== 'undefined') {
+    window.PIECE_SETS = PIECE_SETS;
+    window.PIECE_SET_LABELS = PIECE_SET_LABELS;
+    window.applyPieceSet = applyPieceSet;
+}
+// === v1.14 THEME ENGINE END ===
 
 /**
  * Procedural Web Audio API sound engine for Chess.
@@ -4640,7 +4801,7 @@ window.onload = () => {
          border:1px solid #30363d; border-radius:999px; padding:4px 12px;
          pointer-events:none; user-select:none; box-shadow:0 2px 8px rgba(0,0,0,0.35);"
          title="Gambit Master — league-trained bots, game-over overlay, promotion fix, Alien Gambit">
-        ♟️ Gambit Master · v1.13 Beta
+        ♟️ Gambit Master · v1.14
     </div>
     <script src="/static/js/scanner.js"></script>
     <script>
@@ -4652,6 +4813,113 @@ window.onload = () => {
             if (openBtn) openBtn.onclick = () => { modal.classList.add('active'); if (window.LiveScanner) window.LiveScanner.bindUI(); };
             if (closeBtn) closeBtn.onclick = () => modal.classList.remove('active');
             if (modal) modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.remove('active'); });
+        })();
+    </script>
+
+    <script>
+        // v1.14: Theme system wiring — board theme / piece set / UI mode
+        (function () {
+            const BOARD_THEMES = [
+                { id: 'green',  label: 'เขียวคลาสสิก', light: '#ebecd0', dark: '#739552' },
+                { id: 'blue',   label: 'น้ำเงินทะเล',  light: '#dee3e6', dark: '#8ca2ad' },
+                { id: 'wood',   label: 'ไม้วอลนัท',    light: '#f0d9b5', dark: '#b58863' },
+                { id: 'marble', label: 'หินอ่อน',      light: '#eae8e1', dark: '#a7a396' },
+                { id: 'purple', label: 'ม่วง',         light: '#e7ddf7', dark: '#8b76bb' },
+                { id: 'coral',  label: 'คอรัล',        light: '#f7e3dd', dark: '#c4786b' },
+                { id: 'ice',    label: 'น้ำแข็ง',      light: '#eaf3f8', dark: '#9dbdd1' },
+                { id: 'night',  label: 'กลางคืน',      light: '#a9b1bc', dark: '#5d6673' },
+            ];
+            const LS = { board: 'chess_theme_board', pieces: 'chess_theme_pieces', ui: 'chess_theme_ui' };
+
+            function lsGet(k) { try { return (typeof localStorage !== 'undefined') ? localStorage.getItem(k) : null; } catch (e) { return null; } }
+            function lsSet(k, v) { try { if (typeof localStorage !== 'undefined') localStorage.setItem(k, v); } catch (e) { /* private mode */ } }
+
+            // ---- board theme grid ----
+            const boardGrid = document.getElementById('board-theme-grid');
+            boardGrid.innerHTML = BOARD_THEMES.map(t => {
+                let cells = '';
+                for (let i = 0; i < 16; i++) {
+                    const isLight = (((i >> 2) + (i & 3)) % 2) === 1;
+                    cells += `<i style="background:${isLight ? t.light : t.dark}"></i>`;
+                }
+                return `<div class="theme-swatch" data-theme="${t.id}" title="${t.label}">
+                    <div class="mini-board">${cells}</div>
+                    <span class="label">${t.label}</span>
+                </div>`;
+            }).join('');
+            boardGrid.querySelectorAll('.theme-swatch').forEach(el => {
+                el.onclick = () => {
+                    document.body.setAttribute('data-board', el.dataset.theme);
+                    lsSet(LS.board, el.dataset.theme);
+                    refreshBoardUI();
+                };
+            });
+            function refreshBoardUI() {
+                const cur = document.body.getAttribute('data-board') || 'green';
+                boardGrid.querySelectorAll('.theme-swatch').forEach(el => el.classList.toggle('active', el.dataset.theme === cur));
+            }
+
+            // ---- piece set grid (instant mid-game switch: re-render board + captured bars) ----
+            const pieceGrid = document.getElementById('piece-set-grid');
+            const setIds = Object.keys(window.PIECE_SETS || {});
+            pieceGrid.innerHTML = setIds.map(id => `
+                <div class="theme-swatch piece-swatch" data-piece-set="${id}" title="${(window.PIECE_SET_LABELS || {})[id] || id}">
+                    <div>${(window.PIECE_SETS || {})[id]['N'] || ''}${(window.PIECE_SETS || {})[id]['k'] || ''}</div>
+                    <span class="label">${(window.PIECE_SET_LABELS || {})[id] || id}</span>
+                </div>`).join('');
+            pieceGrid.querySelectorAll('.theme-swatch').forEach(el => {
+                el.onclick = () => {
+                    window.applyPieceSet(el.dataset.pieceSet);
+                    refreshPiecesEverywhere();
+                    refreshPieceUI();
+                };
+            });
+            function refreshPieceUI() {
+                let cur = 'classic';
+                try {
+                    if (typeof localStorage !== 'undefined') cur = localStorage.getItem(LS.pieces) || 'classic';
+                } catch (e) { /* private mode */ }
+                pieceGrid.querySelectorAll('.theme-swatch').forEach(el => el.classList.toggle('active', el.dataset.pieceSet === cur));
+            }
+            function refreshPiecesEverywhere() {
+                try { if (window.app && window.app.board && typeof window.app.board.render === 'function') window.app.board.render(); } catch (e) { /* mid-boot */ }
+                try { if (window.app && typeof window.app.renderCaptured === 'function') window.app.renderCaptured(); } catch (e) { /* mid-boot */ }
+            }
+
+            // ---- UI mode (dark default) ----
+            const darkBtn = document.getElementById('ui-mode-dark');
+            const lightBtn = document.getElementById('ui-mode-light');
+            function refreshUiButtons() {
+                const cur = document.body.getAttribute('data-ui') === 'light' ? 'light' : 'dark';
+                darkBtn.classList.toggle('active', cur === 'dark');
+                lightBtn.classList.toggle('active', cur === 'light');
+            }
+            function applyUiMode(mode) {
+                if (mode !== 'light') mode = 'dark';
+                document.body.setAttribute('data-ui', mode);
+                lsSet(LS.ui, mode);
+                refreshUiButtons();
+            }
+            darkBtn.onclick = () => applyUiMode('dark');
+            lightBtn.onclick = () => applyUiMode('light');
+
+            // ---- modal open/close ----
+            const modal = document.getElementById('theme-modal');
+            const openBtn = document.getElementById('btn-open-theme');
+            const closeBtn = document.getElementById('btn-close-theme');
+            function openThemeModal() {
+                refreshBoardUI(); refreshPieceUI(); refreshUiButtons();
+                modal.classList.add('active');
+            }
+            if (openBtn) openBtn.onclick = openThemeModal;
+            if (closeBtn) closeBtn.onclick = () => modal.classList.remove('active');
+            if (modal) modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.remove('active'); });
+
+            // ---- boot: apply saved board theme + UI mode (piece set already restored early) ----
+            const savedBoard = lsGet(LS.board);
+            const boardOk = savedBoard && BOARD_THEMES.some(t => t.id === savedBoard);
+            document.body.setAttribute('data-board', boardOk ? savedBoard : 'green');
+            applyUiMode(lsGet(LS.ui) === 'light' ? 'light' : 'dark');
         })();
     </script>
 </body>

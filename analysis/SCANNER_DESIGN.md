@@ -21,3 +21,9 @@
 - [ ] template images (~4 skins × 12 หมาก) — ตัดจาก screenshot จริง
 - [ ] `app/server.py`: room API (create/request/approve/state/kick) + TTL cleanup
 - [ ] UI: ปุ่ม Scan, กรอบ calibrate, eval overlay, room panel + คำเตือน Fair Play
+
+## สถานะอัปเดต: v1.12 สร้างแล้ว LIVE บน prod (28 พ.ย., PR #17)
+- สร้างแล้วขั้น 1-4 ทั้งหมด: scanner.js (getDisplayMedia + drag-calibrate + template matching NCC 24x24 + FEN sanity + ยิง /api/bot/move SF17 elo2850) + modal UI + ลูกศร best move บน overlay canvas (เขียว=ได้เปรียบ แดง=เสียเปรียบ)
+- Teach Mode: คลิกตัวหมาก 12 ปุ่ม → คลิกช่องจริงบนภาพ 2-3 ช่อง/ตัว → เก็บ template ใน localStorage (จำเป็นสำหรับสกิน chess.com/lichess; default bank = Unicode glyphs เหมาะกับกระดานที่วาดเป็นตัวอักษร)
+- ยังไม่ทำ: Share room (ผู้ดูต้องขออนุญาต) — เฟสถัดไป
+- Known limits: อ่าน ~2Hz; ต้องลากกรอบใหม่เมื่อย้าย/ย่อหน้าต่าง; turn เลือกมือ (ยังไม่ auto-detect); template Unicode จับสกินกราฟิกของ chess.com ไม่ค่อยตรง → ต้อง teach ก่อน

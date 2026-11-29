@@ -1075,6 +1075,7 @@ select:focus {
                 <div style="flex:1 1 420px; min-width:320px;">
                     <div id="scan-video-wrap" style="position:relative; background:#0d1117; border:1px solid var(--border-color); border-radius:8px; overflow:hidden;">
                         <video id="scan-video" style="width:100%; display:block; cursor:crosshair;" muted></video>
+                        <img id="scan-img" style="display:none; width:100%; cursor:crosshair;" alt="">
                         <canvas id="scan-overlay" style="position:absolute; inset:0; pointer-events:none;"></canvas>
                     </div>
                     <div id="scan-calib-hint" style="display:none; font-size:12px; color:#38bdf8; margin-top:6px;">
@@ -1083,6 +1084,8 @@ select:focus {
                     <div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap; align-items:center; font-size:12px;">
                         <button class="btn btn-training" id="scan-start" style="padding:6px 12px;">&#9654; เริ่มจับหน้าจอ</button>
                         <button class="btn btn-secondary" id="scan-stop" style="padding:6px 12px;" disabled>&#9632; หยุด</button>
+                        <button class="btn btn-review" id="scan-upload" style="padding:6px 12px;">&#128247; จากภาพหน้าจอ (มือถือ)</button>
+                        <input type="file" id="scan-file" accept="image/*" style="display:none;">
                         <label>ฝั่งเดิน: <select id="scan-turn" style="background:#161b22; color:#e6edf3; border:1px solid #30363d; border-radius:6px; padding:3px 6px;"><option value="w">ขาว</option><option value="b">ดำ</option></select></label>
                         <label>กระดาน: <select id="scan-orient" style="background:#161b22; color:#e6edf3; border:1px solid #30363d; border-radius:6px; padding:3px 6px;"><option value="w">ขาวอยู่ล่าง</option><option value="b">ดำอยู่ล่าง</option></select></label>
                     </div>
@@ -1091,7 +1094,7 @@ select:focus {
                         <div id="scan-teach-picker" style="display:flex; gap:4px; flex-wrap:wrap; margin-top:4px;"></div>
                         <button class="btn btn-secondary" id="scan-teach-clear" style="padding:3px 10px; margin-top:6px; font-size:11px;">ล้าง template ที่สอนไว้</button>
                     </div>
-                    <div id="scan-status" style="margin-top:8px; font-size:12px; color:#38bdf8; min-height:16px;">พร้อม — กด "เริ่มจับหน้าจอ"</div>
+                    <div id="scan-status" style="margin-top:8px; font-size:12px; color:#38bdf8; min-height:16px;">พร้อม — คอม: "เริ่มจับหน้าจอ" · มือถือ: "จากภาพหน้าจอ" (แคปหน้าจอเกมแล้วเลือกรูป หรือ Ctrl+V วางรูป)</div>
                 </div>
                 <div style="flex:0 1 300px; min-width:260px;">
                     <div style="font-size:12px; color:#8b949e;">Stockfish 17 &middot; Elo 2850</div>

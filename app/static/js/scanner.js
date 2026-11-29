@@ -176,17 +176,22 @@
     // Capture + calibration
     // ------------------------------------------------------------------
     async function startCapture() {
+        if (!window.isSecureContext) { setStatus('จับหน้าจอต้องเปิดผ่าน HTTPS เท่านั้น'); return; }
+        if (!navigator.mediaDevices || typeof navigator.mediaDevices.getDisplayMedia !== 'function') {
+            setStatus('เบราว์เซอร์นี้จับหน้าจอสดไม่ได้ (มือถือ/แท็บเล็ตไม่รองรับ) — กด "\uD83D\uDCF7 จากภาพหน้าจอ" แล้วเลือกรูปแคปแทน ใช้งานเหมือนกันทุกอย่าง');
+            return;
+        }
         try {
             S.stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 8 }, audio: false });
-        } catch (e) { setStatus('ปฏิเสธการจับหน้าจอ หรือเบราว์เซอร์ไม่รองรับ: ' + e.message); return; }
+        } catch (e) { setStatus('ปฏิเสธการจับหน้าจอ: ' + e.message); return; }
         const video = $('scan-video');
         video.srcObject = S.stream;
         await video.play();
-        S.video = video;
+        useMedia(video, video.videoWidth || 1280, video.videoHeight || 720, false);
         S.stream.getVideoTracks()[0].addEventListener('ended', stopScan);
         S.canvas = document.createElement('canvas');
-        S.canvas.width = video.videoWidth || 1280;
-        S.canvas.height = video.videoHeight || 720;
+        S.canvas.width = S.mediaW;
+        S.canvas.height = S.mediaH;
         S.work = document.createElement('canvas');
         S.work.width = S.work.height = PATCH_SIZE;
         buildDefaultTemplates();
@@ -204,6 +209,7 @@
         if (S.loopTimer) clearInterval(S.loopTimer);
         if (S.stream) S.stream.getTracks().forEach(t => t.stop());
         S.stream = null; S.calibrated = false; S.bestMove = null; S.evalCp = null;
+        useMedia($('scan-video'), 0, 0, false);
         $('scan-start').disabled = false;
         $('scan-stop').disabled = true;
         $('scan-calib-hint').style.display = 'none';
@@ -233,6 +239,7 @@
                 S.rect = { x: x1, y: y1, w: x2 - x1, h: y2 - y1 };
                 S.calibrated = true;
                 setStatus('กรอบพร้อม — เริ่มอ่านกระดาน (แตะปุ่ม ♟ แล้วคลิกช่องหมากบนภาพเพื่อสอนสกินของคุณ)');
+                if (S.isImage) detectLoop();
             }
             dragStart = null;
             drawOverlay();
@@ -310,9 +317,10 @@
     }
 
     function detectLoop() {
-        if (!S.running || !S.calibrated || S.video.readyState < 2) return;
+        if (!S.running || !S.calibrated || !S.media) return;
+        if (!S.isImage && S.media.readyState < 2) return;
         const ctx = S.canvas.getContext('2d', { willReadFrequently: true });
-        ctx.drawImage(S.video, 0, 0, S.canvas.width, S.canvas.height);
+        ctx.drawImage(S.media, 0, 0, S.canvas.width, S.canvas.height);
         const rows = [];
         for (let row = 0; row < 8; row++) {
             const cells = [];
@@ -388,12 +396,11 @@
     // ------------------------------------------------------------------
     function drawOverlay() {
         const oc = $('scan-overlay');
-        const video = $('scan-video');
-        if (!oc || !video || !video.videoWidth) return;
-        oc.width = video.clientWidth; oc.height = video.clientHeight;
+        if (!oc || !S.media || !S.mediaW) return;
+        oc.width = S.media.clientWidth; oc.height = S.media.clientHeight;
         const ctx = oc.getContext('2d');
         ctx.clearRect(0, 0, oc.width, oc.height);
-        const vx = oc.width / video.videoWidth, vy = oc.height / video.videoHeight;
+        const vx = oc.width / S.mediaW, vy = oc.height / S.mediaH;
         if (!S.rect) return;
         const rx = S.rect.x * vx, ry = S.rect.y * vy, rw = S.rect.w * vx, rh = S.rect.h * vy;
         ctx.strokeStyle = 'rgba(56,189,248,0.9)';
@@ -474,10 +481,11 @@
             S.teachingChar = b.dataset.t;
             setStatus(`คลิก "ช่องกระดานที่มีหมาก ${PIECE_CHARS[S.teachingChar]}" บนภาพ (คลิกหลาย ๆ ช่องเพื่อความแม่น)`);
         });
-        const video = $('scan-video');
-        video.addEventListener('click', (ev) => {
-            if (!S.teachingChar || !S.calibrated || S.video.readyState < 2) return;
-            const r = video.getBoundingClientRect();
+        const wrap = $('scan-video-wrap');
+        wrap.addEventListener('click', (ev) => {
+            if (!S.teachingChar || !S.calibrated || !S.media) return;
+            if (!S.isImage && S.media.readyState < 2) return;
+            const r = S.media.getBoundingClientRect();
             const px = (ev.clientX - r.left) * video.videoWidth / r.width;
             const py = (ev.clientY - r.top) * video.videoHeight / r.height;
             if (px < S.rect.x || py < S.rect.y || px > S.rect.x + S.rect.w || py > S.rect.y + S.rect.h) return;
@@ -486,7 +494,7 @@
             const c = document.createElement('canvas');
             c.width = c.height = PATCH_SIZE;
             const ctx = c.getContext('2d');
-            ctx.drawImage(S.video, S.rect.x + col * w, S.rect.y + row * h, w, h, 0, 0, PATCH_SIZE, PATCH_SIZE);
+            ctx.drawImage(S.media, S.rect.x + col * w, S.rect.y + row * h, w, h, 0, 0, PATCH_SIZE, PATCH_SIZE);
             const bank = loadTaught();
             (bank[S.teachingChar] = bank[S.teachingChar] || []).push(c.toDataURL());
             saveTaught(bank);
@@ -494,6 +502,7 @@
             decodeTaught().then(() => {
                 const count = (bank[S.teachingChar] || []).length;
                 setStatus(`สอน ${PIECE_CHARS[S.teachingChar]} แล้ว (${count} ตัวอย่าง) — คลิกต่อได้ หรือกดปุ่มอื่น`);
+                if (S.isImage && S.calibrated) detectLoop();
             });
         });
         const clearBtn = $('scan-teach-clear');
@@ -511,6 +520,20 @@
         $('scan-turn').addEventListener('change', e => { S.turn = e.target.value; S.lastFen = null; });
         $('scan-orient').addEventListener('change', e => { S.orientation = e.target.value; S.lastFen = null; });
         window.addEventListener('resize', drawOverlay);
+        const upBtn = $('scan-upload'), fileInput = $('scan-file');
+        if (upBtn && fileInput) {
+            upBtn.addEventListener('click', () => fileInput.click());
+            fileInput.addEventListener('change', e => {
+                if (e.target.files && e.target.files[0]) startFromImage(e.target.files[0]);
+                e.target.value = '';
+            });
+        }
+        document.addEventListener('paste', e => {
+            const modal = document.getElementById('scan-modal');
+            if (!modal || !modal.classList.contains('active')) return;
+            const files = (e.clipboardData || {}).files;
+            if (files && files[0] && /^image\//.test(files[0].type)) startFromImage(files[0]);
+        });
         bindCalibration();
         bindTeach();
     }

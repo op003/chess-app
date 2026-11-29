@@ -1045,6 +1045,7 @@ select:focus {
                     <button class="btn btn-primary" id="btn-new-game-white">&#9876;&#65039; Play as White</button>
                     <button class="btn btn-primary" id="btn-new-game-black">&#128737;&#65039; Play as Black</button>
                     <button class="btn btn-secondary" id="btn-flip-board">&#128260; Flip Board</button>
+                    <button class="btn btn-secondary" id="btn-resign" style="border-color:#f87171; color:#fca5a5;" title="ยอมแพ้ — จบเกมและเริ่มใหม่ได้">&#127987;&#65039; ยอมแพ้</button>
                 </div>
                 <button class="btn btn-review" id="btn-review-game-bottom" style="width:100%; margin-top:8px;">
                     &#128202; Review This Game
@@ -4112,6 +4113,8 @@ class GambitChessApp {
         document.getElementById('btn-new-game-white').onclick = () => this.startNewGame('w');
         document.getElementById('btn-new-game-black').onclick = () => this.startNewGame('b');
         document.getElementById('btn-flip-board').onclick = () => this.board.flip();
+        const resignBtn = document.getElementById('btn-resign');
+        if (resignBtn) resignBtn.onclick = () => this.resignGame();
 
         // Personality Select
         const pSelect = document.getElementById('personality-select');
@@ -4263,6 +4266,22 @@ class GambitChessApp {
             void bubble.offsetWidth; // trigger reflow
             bubble.classList.add('pulse');
         }
+    }
+
+    // v1.13: resignation — ends the game immediately with the resigning side losing
+    resignGame() {
+        if (this._gameOverShown) return;
+        const overlay = document.getElementById('game-over-overlay');
+        const botName = (document.getElementById('bot-name').textContent || 'Bot').split(' ')[0];
+        const botColor = this.userColor === 'w' ? 'black' : 'white';
+        const botLabel = botColor === 'white' ? 'White' : 'Black';
+        window.sounds.playVictory();
+        this.setBotSpeech(`${botName}: "Good game — well played! Rematch?"`);
+        this.showGameOver(
+            '\u{1F3F3}\u{FE0F}',
+            'ยอมแพ้ (Resign)!',
+            `<span class="lose-text">คุณยอมแพ้ 🏳️</span> — ${botLabel} (${botName}) ชนะ`
+        );
     }
 
     startNewGame(userColor = 'w') {
@@ -4621,7 +4640,7 @@ window.onload = () => {
          border:1px solid #30363d; border-radius:999px; padding:4px 12px;
          pointer-events:none; user-select:none; box-shadow:0 2px 8px rgba(0,0,0,0.35);"
          title="Gambit Master — league-trained bots, game-over overlay, promotion fix, Alien Gambit">
-        ♟️ Gambit Master · v1.12 Beta
+        ♟️ Gambit Master · v1.13 Beta
     </div>
     <script src="/static/js/scanner.js"></script>
     <script>

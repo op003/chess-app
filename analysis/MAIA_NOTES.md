@@ -34,3 +34,8 @@
 - sf_bot.py: persistent SimpleEngine + respawn เมื่อ crash; /api/health/stockfish ✓ บน prod (cold 1.6s)
 - **pkill กับดัก**: `pkill -f "sf17-bin"` ฆ่า shell ตัวเองเพราะ pattern อยู่ใน cmdline ของตัวเอง → ใช้ `pkill -x stockfish17`; pytest ค้างจริงที่ตอนแรกคือ SF child process ค้าง pipe — แก้ด้วย tearDownClass → _reset_engine()
 - NNUE nets: LFS pointer บน master (โหลดไม่ได้ใน sandbox) — tag sf_17 ใช้ nn-1111cefa1111 (75MB) + nn-37f18f62d772 (3.5MB) ซึ่งเป็นไฟล์จริงใน official-stockfish/networks (clone 4GB ได้)
+
+## swaits/hikaru (MIT) → port เป็น analysis/win_streak_mc.py (29 พ.ย.)
+- ไอเดีย: เทียบ win-streak จริง vs Monte Carlo (จำลองผลเดิมด้วย Elo expectancy + draw curve 0.33·exp(-0.01·Δ^0.88))
+- รันบนข้อมูลจริง Magnus (Lichess): บัญชีรอง DrDrunkenstein 989 เกม (streak ยาวสุด 20, P≥20 = 18.6% ปกติ) | บัญชีหลัก DrNykterstein 10,024 เกม: streak ≥4 เกินคาด ~2-3.5 เท่าทุกความยาว, เจอ streak 47 เกม (P≥47 = 0.00% ใน 1500 จักรวาล) → "มือร้อน" มีจริงเกินสิ่งที่ Elo ทำนาย
+- ใช้ต่อได้: รันกับ PGN ของ user (chess.com API archive) เพื่อวัดว่า field test ของเขา "ร้อน/ปกติ" — เขียนเวอร์ชันรับ PGN ของ chess.com ได้ทันที (header เหมือนกันแต่ชื่อ header ต่างนิด: UTCDate/UTCTime มีเหมือนกัน)

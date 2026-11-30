@@ -304,7 +304,7 @@ class ChessBot:
         if self.personality_id == "stockfish" and sf_elo is not None:
             from .sf_bot import available as sf_available, choose_sf_move
             if sf_available():
-                sf_move, sf_info = choose_sf_move(board, elo=sf_elo)
+                sf_move, sf_info = choose_sf_move(board, elo=sf_elo, depth=depth)
                 if sf_move is not None:
                     return sf_move, sf_info
         book_move_uci, matched_gambit_name = (None, None)

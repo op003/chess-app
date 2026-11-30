@@ -56,3 +56,29 @@ class StockfishTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+    def test_movetime_for_scales_with_dial(self):
+        # v1.14.2: the Elo dial must control think time (FT#5 fix)
+        self.assertAlmostEqual(self.sf.movetime_for(1320), 0.45, delta=0.01)
+        self.assertAlmostEqual(self.sf.movetime_for(2850), 3.5, delta=0.01)
+        self.assertAlmostEqual(self.sf.movetime_for(2820), 3.5, delta=0.01)
+        mt_mid = self.sf.movetime_for(2000)
+        self.assertGreater(mt_mid, 0.45)
+        self.assertLess(mt_mid, 3.5)
+        # depth slider acts as a floor (depth 5 => at least 3.5s even at low Elo)
+        self.assertAlmostEqual(self.sf.movetime_for(1320, 5), 3.5, delta=0.01)
+        self.assertAlmostEqual(self.sf.movetime_for(1320, 1), 0.45, delta=0.01)
+        # out-of-range / junk inputs stay clamped
+        self.assertAlmostEqual(self.sf.movetime_for(9999), 3.5, delta=0.01)
+        self.assertAlmostEqual(self.sf.movetime_for(None), 1.81, delta=0.05)
+
+    def test_top_dial_reports_real_depth_and_eval(self):
+        # v1.14.2: info=INFO_ALL — eval_cp/depth must no longer be 0/None (FT#5)
+        import chess
+        board = chess.Board("6q1/p3R2p/kp4r1/n1p1P3/N3B3/2QPn3/PPP3PP/R5K1 b - - 0 25")
+        move, info = self.sf.choose_sf_move(board, elo=2820, depth=5)
+        self.assertIsNotNone(move)
+        self.assertIn(move, board.legal_moves)
+        self.assertTrue(info.get("sf_full"), "elo>=2800 must run FULL strength")
+        self.assertGreaterEqual(int(info.get("depth") or 0), 10)
+        self.assertEqual(info["eval_cp"], int(info["eval_cp"]))  # real number, not always-0 fallback

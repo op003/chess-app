@@ -948,6 +948,17 @@ select:focus {
 }
 
 
+/* v1.14.1: Live Scan — attention pulse on Teach picker when skin mismatch suspected */
+.teach-attention {
+    outline: 2px solid var(--gold);
+    border-radius: 8px;
+    animation: teachPulse 1.2s ease-in-out infinite alternate;
+}
+@keyframes teachPulse {
+    from { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.0); }
+    to   { box-shadow: 0 0 10px 2px rgba(245, 158, 11, 0.55); }
+}
+
 /* ===== v1.14: Theme system — board themes / UI light mode / theme picker ===== */
 body[data-board="green"]  { --board-light:#ebecd0; --board-dark:#739552; }
 body[data-board="blue"]   { --board-light:#dee3e6; --board-dark:#8ca2ad; }

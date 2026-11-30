@@ -173,6 +173,47 @@
 
     const $ = id => document.getElementById(id);
 
+    // Media switch: register the active media element (video OR screenshot image)
+    // and reset calibration state. (v1.14.1: these two functions were previously
+    // called but never defined — share picker worked, then ReferenceError killed
+    // the scanner silently.)
+    function useMedia(media, w, h, isImage) {
+        S.media = media; S.mediaW = w || 0; S.mediaH = h || 0; S.isImage = !!isImage;
+        S.rect = null; S.calibrated = false; S.lastFen = null;
+        S.bestMove = null; S.evalCp = null; S.invalidStreak = 0;
+        const video = $('scan-video'), img = $('scan-img');
+        if (!media) { return; }
+        if (isImage) { if (img) img.style.display = 'block'; if (video) video.style.display = 'none'; }
+        else { if (video) video.style.display = 'block'; if (img) img.style.display = 'none'; }
+    }
+
+    // Screenshot fallback (mobile / no getDisplayMedia): same pipeline, static frame
+    function startFromImage(file) {
+        if (S.stream) { S.stream.getTracks().forEach(t => t.stop()); S.stream = null; }
+        if (S.loopTimer) { clearInterval(S.loopTimer); S.loopTimer = null; }
+        const url = URL.createObjectURL(file);
+        const img = $('scan-img');
+        img.onload = async () => {
+            URL.revokeObjectURL(url);
+            useMedia(img, img.naturalWidth || 1280, img.naturalHeight || 720, true);
+            S.canvas = document.createElement('canvas');
+            S.canvas.width = S.mediaW;
+            S.canvas.height = S.mediaH;
+            S.work = document.createElement('canvas');
+            S.work.width = S.work.height = PATCH_SIZE;
+            buildDefaultTemplates();
+            await decodeTaught();
+            S.running = true;
+            $('scan-start').disabled = true;
+            $('scan-stop').disabled = false;
+            $('scan-calib-hint').style.display = 'block';
+            setStatus('ภาพพร้อม — ลากกรอบครอบกระดานบนภาพ (มุมซ้ายบน → มุมขวาล่าง) · ลูกศร best move จะวาดบนภาพพรีวิวนี้');
+            drawOverlay();
+        };
+        img.onerror = () => setStatus('อ่านรูปไม่สำเร็จ — ลองแคปหน้าจอใหม่ (ไฟล์ .png/.jpg)');
+        img.src = url;
+    }
+
     // ------------------------------------------------------------------
     // Capture + calibration
     // ------------------------------------------------------------------
@@ -201,7 +242,7 @@
         $('scan-start').disabled = true;
         $('scan-stop').disabled = false;
         $('scan-calib-hint').style.display = 'block';
-        setStatus('ลากกรอบครอบกระดานบนภาพ (มุมซ้ายบน → มุมขวาล่าง) แล้วกด "ยืนยันกรอบ"');
+        setStatus('ขั้น 2/3: ลากกรอบครอบกระดานบนภาพ (มุมซ้ายบน → มุมขวาล่าง) — ปล่อยเมาส์ = เริ่มอ่านทันที · ลูกศร best move จะวาดบนภาพพรีวิวนี้');
         S.loopTimer = setInterval(detectLoop, S.fpsHint);
     }
 
@@ -305,7 +346,7 @@
             const s = ncc(low, normalize(downsample(t.data)));
             if (s > best.score) best = { char: t.char, score: s };
         }
-        return best.score > 0.25 ? best.char : null;
+        return best;
     }
 
     function downsample(v) {
@@ -322,6 +363,7 @@
         if (!S.isImage && S.media.readyState < 2) return;
         const ctx = S.canvas.getContext('2d', { willReadFrequently: true });
         ctx.drawImage(S.media, 0, 0, S.canvas.width, S.canvas.height);
+        let passBest = 0;
         const rows = [];
         for (let row = 0; row < 8; row++) {
             const cells = [];
@@ -334,7 +376,7 @@
                 let ch = '.';
                 if (st.ratio > 0.10 && st.contrast > 45 && st.maxDiff > 70) {
                     const c = classify(g, st.bg);
-                    if (c) ch = c;
+                    if (c.char && c.score > 0.25) { ch = c.char; passBest = Math.max(passBest, c.score); }
                 }
                 cells.push(ch);
             }
@@ -345,7 +387,17 @@
         if (S.orientation === 'w') grid = rows;
         else grid = rows.slice().reverse().map(r => r.slice().reverse());
         const fen = buildFen(grid, S.turn);
-        if (!isValidFen(fen)) { setStatus('กำลังอ่านกระดาน… (ตรวจกรอบ/สอน template ถ้าอ่านผิด)'); return; }
+        if (!isValidFen(fen)) {
+            S.invalidStreak = (S.invalidStreak || 0) + 1;
+            renderMiniGrid(grid);
+            setStatus(invalidMsg(fenDiag(grid), S.invalidStreak, passBest));
+            const tp = $('scan-teach-picker');
+            if (tp) tp.classList.toggle('teach-attention', S.invalidStreak >= 2);
+            return;
+        }
+        S.invalidStreak = 0;
+        const tp2 = $('scan-teach-picker');
+        if (tp2) tp2.classList.remove('teach-attention');
         if (fen !== S.lastFen) {
             S.lastFen = fen;
             $('scan-fen').textContent = fen;
@@ -376,8 +428,10 @@
                     updateEvalBar();
                     drawOverlay();
                 }
+            } else {
+                setStatus('Stockfish ตอบผิดพลาด (HTTP ' + res.status + ') — รอสักครู่แล้วลองใหม่อัตโนมัติ');
             }
-        } catch (e) { /* server hiccup — keep last state */ }
+        } catch (e) { setStatus('เชื่อมเซิร์ฟเวอร์ไม่ได้: ' + e.message + ' — จะลองใหม่อัตโนมัติ'); }
         S.analyzing = false;
     }
 
@@ -450,6 +504,34 @@
     // ------------------------------------------------------------------
     // Mini board + teach mode + misc UI
     // ------------------------------------------------------------------
+    // --- v1.14.1: live diagnostics so the user never sees a silent scanner ---
+    function fenDiag(grid) {
+        let pieces = 0, wk = 0, bk = 0;
+        for (const row of grid) for (const c of row) {
+            if (c && c !== '.') { pieces++; if (c === 'K') wk++; if (c === 'k') bk++; }
+        }
+        return { pieces, wk, bk };
+    }
+
+    function invalidMsg(diag, streak, bestScore) {
+        const base = 'อ่านได้ ' + diag.pieces + '/32 หมาก (♔x' + diag.wk + ' ♚x' + diag.bk + ')' +
+            (bestScore ? ' · match สูงสุด ' + bestScore.toFixed(2) : '');
+        if (diag.pieces === 0) return base + ' — กรอบยังไม่ครอบกระดาน หรือภาพว่าง/ดำ: ลากกรอบใหม่บนภาพพรีวิว';
+        if (diag.wk < 1 || diag.bk < 1) return base + ' — ไม่เห็นพระครบสองฝั่ง: ลากกรอบให้ครอบกระดานทั้งใบ (รวมช่องพระ)';
+        if (streak >= 2) return base + ' — สกินเว็บ (chess.com/lichess) ไม่ตรง template มาตรฐาน: ใช้ Teach Mode ด้านล่าง — กดปุ่มตัวหมาก แล้วคลิกช่องจริงบนภาพ 2-3 ช่อง';
+        return base + ' — กำลังปรับความเสถียร…';
+    }
+
+    function renderMiniGrid(grid) {
+        const place = grid.map(row => {
+            let out = '', e = 0;
+            for (const c of row) { if (c === '.') e++; else { if (e) { out += e; e = 0; } out += c; } }
+            if (e) out += e;
+            return out;
+        }).join('/');
+        renderMini(place + ' w - - 0 1');
+    }
+
     function renderMini(fen) {
         const el = $('scan-mini');
         if (!el) return;
@@ -487,15 +569,15 @@
             if (!S.teachingChar || !S.calibrated || !S.media) return;
             if (!S.isImage && S.media.readyState < 2) return;
             const r = S.media.getBoundingClientRect();
-            const px = (ev.clientX - r.left) * video.videoWidth / r.width;
-            const py = (ev.clientY - r.top) * video.videoHeight / r.height;
+            const px = (ev.clientX - r.left) * S.mediaW / r.width;
+            const py = (ev.clientY - r.top) * S.mediaH / r.height;
             if (px < S.rect.x || py < S.rect.y || px > S.rect.x + S.rect.w || py > S.rect.y + S.rect.h) return;
             const w = S.rect.w / 8, h = S.rect.h / 8;
             const col = Math.floor((px - S.rect.x) / w), row = Math.floor((py - S.rect.y) / h);
             const c = document.createElement('canvas');
             c.width = c.height = PATCH_SIZE;
             const ctx = c.getContext('2d');
-            ctx.drawImage(S.media, S.rect.x + col * w, S.rect.y + row * h, w, h, 0, 0, PATCH_SIZE, PATCH_SIZE);
+            ctx.drawImage(S.canvas || S.media, S.rect.x + col * w, S.rect.y + row * h, w, h, 0, 0, PATCH_SIZE, PATCH_SIZE);
             const bank = loadTaught();
             (bank[S.teachingChar] = bank[S.teachingChar] || []).push(c.toDataURL());
             saveTaught(bank);
@@ -542,5 +624,5 @@
     // open/close modal wiring is done by index.html (same pattern as other modals)
 
     window.LiveScanner = { startCapture, stopScan, bindUI, S };
-    window.ScannerTest = { buildFen, isValidFen, TYPES, PIECE_CHARS };
+    window.ScannerTest = { buildFen, isValidFen, TYPES, PIECE_CHARS, fenDiag, invalidMsg };
 })();

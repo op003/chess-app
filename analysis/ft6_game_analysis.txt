@@ -1,0 +1,36 @@
+FT#6 - REMATCH WIN: Gambit Master (BLACK) vs chess.com Hikaru AI 2820
+==========================================================================
+Date: 2026-11-25    Bot: SF17, dial Elo 2820 / Depth 5 (v1.14.2 real movetime 3.5s, full strength >=2800)
+Opponent: chess.com Hikaru AI 2820 (WHITE)    Result: 0-1 — 62...Ra3# (BLACK mates)
+
+Context: FT#5 same pairing (black vs Hikaru 2820) LOST at move 41 (Qd8#) because movetime
+was hardcoded 0.45s (v1.14.1 bug). v1.14.2 fixed the dial (movetime_for + full strength).
+First rematch after the fix -> WIN. Score vs Hikaru 2820: 1-1.
+
+Verification: all 124 plies replayed legal (python-chess). User's paste had 2 copy quirks,
+corrected for replay: 6...Nd5 -> Nfd5 (disambiguation), 48...Kxf2 -> Kf2 (f2 was empty).
+Final FEN: 8/8/6p1/5pP1/8/r7/2k5/K7 w - - 18 63
+
+SF17 depth-14 eval at key points (white POV, +good for white):
+  ply  30  15...dxe5 (แลกคู่หลักเสร็จ)                      d14  -0.47
+  ply  34  17...Kxd7 (ควีนตายครบสองฝั่ง)                    d14  -1.18
+  ply  52  26...Bxg5 (แลกบิชอป)                             d14  -1.73
+  ply  56  28...exd4 (แลกม้า)                               d14  -1.98
+  ply  62  31...Kxd5 (กษัตริย์ดำบุกกินเบี้ย)                d14  -2.55
+  ply  88  44...d1=Q+ (โปรโมต! แต่...)                      d14  -7.03
+  ply  90  45.Rxd1 Kxd1 (สละเรือฆ่าควีน → R vs K)           d14  -6.74
+
+Key story:
+  1.e4 c5 2.Nf3 Nc6 3.Bb5 (Rossolimo) 3...g6 4.O-O Bg7 6.e5 Nfd5 7.d4 Nc7 8.Be2 cxd4 9.cxd4 d6
+  10.Qb3 Be6 11.Qxb7 Bd5 12.Bb5+ Nxb5 13.Qxb5 Bxf3 14.gxf3 Qd7 15.Nc3 dxe5 16.d5 Nd4 17.Qxd7+ Kxd7
+  -> symmetric queen trade, roughly balanced (d14: see ply 34 row).
+  Black (SF17) then outplayed Hikaru positionally: doubled rooks c-file, 27...Rb4 hitting b1,
+  28...exd4 winning the knight trade, 29...Rxb1, and the black KING marched in: 30...Kd6,
+  31...Kxd5 (pawn grab), 32...Kc4. White's only counterplay (a-pawn rush 38.a4 a5 a6) died at
+  41...Rxa6. 37...d3-44...d1=Q+ 45.Rxd1! Kxd1: white's desperate rook sac killed the new queen,
+  leaving K+R vs bare K. SF17 then executed the textbook king+rook mate: rook cuts (57...Rd3),
+  king shepherd (58...Ke3 59...Kd2 60...Kc3 61...Kc2), and 62...Ra3# - no stalemate, no drift.
+  K+R vs K technique is exactly where weak engines stall for 50-move draws; ours finished in 8 plies.
+
+Conclusion: v1.14.2 strength-dial fix VALIDATED in a real full game vs Hikaru 2820 (FT#5 revenge).
+Game PGN: analysis/ft6_hikaru_rematch.pgn

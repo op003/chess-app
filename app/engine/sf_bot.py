@@ -21,7 +21,16 @@ SF_PATH = os.path.abspath(os.path.join(
     os.path.dirname(__file__), 'bin', 'stockfish17'))
 
 ELO_MIN, ELO_MAX, ELO_DEFAULT = 1320, 2850, 2000
-MOVTIME_DEFAULT = 0.45  # seconds per move (server clamps elsewhere anyway)
+MOVTIME_FLOOR = 0.45    # seconds per move at the bottom of the dial
+MOVTIME_CEIL = 3.5      # seconds per move at the top of the dial
+# v1.14.2: FT#5 post-mortem — "SF Elo 2820" was cosmetic: UCI_LimitStrength
+# only perturbs move choice; with a 0.45 s hard think time the real strength
+# was far below the label and got out-thought by chess.com's true-2820 engine
+# (Qd8# at move 41). Think time now scales with the Elo dial; at >=2800
+# LimitStrength is disabled entirely (real full-strength Stockfish 17).
+FULL_STRENGTH_ELO = 2800
+# Depth dial (1-5) also sets a floor on think time — it is now HONEST for SF.
+DEPTH_MOVTIME = {1: 0.15, 2: 0.45, 3: 1.2, 4: 2.2, 5: 3.5}
 
 _engine = None
 _engine_lock = threading.Lock()
@@ -41,6 +50,20 @@ def clamp_elo(elo: Optional[float]) -> float:
     except (TypeError, ValueError):
         return float(ELO_DEFAULT)
     return max(ELO_MIN, min(ELO_MAX, elo))
+
+
+def movetime_for(elo: Optional[float], depth: Optional[int] = None) -> float:
+    """Think time for the SF dial (v1.14.2): scales linearly 0.45s->3.5s over
+    the Elo range; the depth slider acts as a floor. Pure + testable."""
+    e = clamp_elo(elo)
+    ratio = (e - ELO_MIN) / (ELO_MAX - ELO_MIN)
+    mt = MOVTIME_FLOOR + ratio * (MOVTIME_CEIL - MOVTIME_FLOOR)
+    if depth is not None:
+        try:
+            mt = max(mt, DEPTH_MOVTIME.get(int(max(1, min(5, depth))), MOVTIME_FLOOR))
+        except (TypeError, ValueError):
+            pass
+    return max(MOVTIME_FLOOR, min(MOVTIME_CEIL, mt))
 
 
 def _get_engine():
@@ -76,22 +99,34 @@ def _reset_engine() -> None:
 def choose_sf_move(
     board: chess.Board,
     elo: float = ELO_DEFAULT,
-    movetime: float = MOVTIME_DEFAULT,
+    movetime: Optional[float] = None,
+    depth: Optional[int] = None,
 ) -> Tuple[Optional[chess.Move], Dict[str, Any]]:
     """
-    Picks a move with Stockfish at the given UCI_Elo (limit-strength mode).
+    Picks a move with Stockfish. Think time scales with the Elo dial
+    (movetime_for); at elo >= 2800 the engine runs at FULL strength.
     The engine process is shared/persistent; crashed engines are respawned.
     """
     import time as _time
     elo = clamp_elo(elo)
+    if movetime is None:
+        movetime = movetime_for(elo, depth)
+    full_strength = elo >= FULL_STRENGTH_ELO
     t0 = _time.time()
     try:
         engine = _get_engine()
         if not _is_alive():
             _reset_engine()
             engine = _get_engine()
-        engine.configure({'UCI_LimitStrength': True, 'UCI_Elo': int(elo)})
-        result = engine.play(board, chess.engine.Limit(time=max(0.05, movetime)), game=object())
+        if full_strength:
+            engine.configure({'UCI_LimitStrength': False})
+        else:
+            engine.configure({'UCI_LimitStrength': True, 'UCI_Elo': int(elo)})
+        # info=INFO_ALL is REQUIRED — without it python-chess discards depth/score
+        # (v1.14.2: this made eval_cp report 0 for every SF move).
+        result = engine.play(
+            board, chess.engine.Limit(time=max(0.05, movetime)), game=object(),
+            info=chess.engine.INFO_ALL,)
         move = result.move
         if move is None or move not in board.legal_moves:
             raise RuntimeError(f"illegal/missing move: {move}")
@@ -105,10 +140,12 @@ def choose_sf_move(
         "is_book": False,
         "engine": "stockfish17",
         "sf_elo": int(elo),
+        "sf_full": full_strength,
         "eval_cp": int(result.info.get("score").relative.score() or 0) if result.info.get("score") else 0,
         "nodes": int(result.info.get("nodes", 0)),
         "depth": int(result.info.get("depth", 0)),
         "time": round(elapsed, 3),
-        "comment": f"Stockfish 17 (Elo {int(elo)}): 'Pure calculation, depth {depth}+'",
+        "comment": (f"Stockfish 17 FULL STRENGTH: 'Pure calculation, depth {depth}+'")
+        if full_strength else (f"Stockfish 17 (Elo {int(elo)}, {round(movetime, 2)}s/move): 'Pure calculation, depth {depth}+'"),
     }
     return move, info

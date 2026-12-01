@@ -948,17 +948,6 @@ select:focus {
 }
 
 
-/* v1.14.1: Live Scan — attention pulse on Teach picker when skin mismatch suspected */
-.teach-attention {
-    outline: 2px solid var(--gold);
-    border-radius: 8px;
-    animation: teachPulse 1.2s ease-in-out infinite alternate;
-}
-@keyframes teachPulse {
-    from { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.0); }
-    to   { box-shadow: 0 0 10px 2px rgba(245, 158, 11, 0.55); }
-}
-
 /* ===== v1.14: Theme system — board themes / UI light mode / theme picker ===== */
 body[data-board="green"]  { --board-light:#ebecd0; --board-dark:#739552; }
 body[data-board="blue"]   { --board-light:#dee3e6; --board-dark:#8ca2ad; }
@@ -1048,7 +1037,6 @@ body[data-ui="light"] .board-section { box-shadow: 0 2px 10px rgba(20,30,50,.06)
         <div class="nav-actions">
             <button class="btn btn-review" id="btn-open-review">&#128202; Game Review</button>
             <button class="btn btn-training" id="btn-open-training">&#129516; AI Training Lab</button>
-            <button class="btn btn-secondary" id="btn-open-scan">&#128225; Live Scan</button>
             <button class="btn btn-secondary" id="btn-open-theme">&#127912; ธีม</button>
             <button class="btn btn-secondary" id="btn-toggle-sound">&#128266; Sound: On</button>
         </div>
@@ -1181,58 +1169,8 @@ body[data-ui="light"] .board-section { box-shadow: 0 2px 10px rgba(20,30,50,.06)
         </div>
     </div>
 
-    <!-- AI Bot Training Lab Modal -->
-    <div class="modal-overlay" id="scan-modal">
-        <div class="modal-box" style="width:min(1020px,96vw); max-height:92vh; overflow:auto;">
-            <div class="modal-header">
-                <h2>&#128225; Live Board Scanner</h2>
-                <button class="modal-close" id="btn-close-scan">&times;</button>
-            </div>
-            <div style="background:rgba(248,113,113,0.1); border:1px solid rgba(248,113,113,0.4); border-radius:8px; padding:8px 12px; margin-bottom:10px; font-size:12px; color:#fca5a5;">
-                &#9888;&#65039; <b>Fair Play:</b> ใช้ best move ช่วยเล่น rated จริงบน chess.com/lichess = ผิดกฎ โดนแบนได้ — เอาไว้ดูเกมคนอื่น / ศึกษา / รีวิวหลังจบเกม
-            </div>
-            <div style="display:flex; gap:14px; flex-wrap:wrap;">
-                <div style="flex:1 1 420px; min-width:320px;">
-                    <div id="scan-video-wrap" style="position:relative; background:#0d1117; border:1px solid var(--border-color); border-radius:8px; overflow:hidden;">
-                        <video id="scan-video" style="width:100%; display:block; cursor:crosshair;" muted></video>
-                        <img id="scan-img" style="display:none; width:100%; cursor:crosshair;" alt="">
-                        <canvas id="scan-overlay" style="position:absolute; inset:0; pointer-events:none;"></canvas>
-                    </div>
-                    <div id="scan-calib-hint" style="display:none; font-size:12px; color:#38bdf8; margin-top:6px;">
-                        &#8598; ลากกรอบครอบกระดานบนภาพ (ซ้ายบน&#8594;ขวาล่าง) — ลากใหม่ได้เรื่อย ๆ
-                    </div>
-                    <div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap; align-items:center; font-size:12px;">
-                        <button class="btn btn-training" id="scan-start" style="padding:6px 12px;">&#9654; เริ่มจับหน้าจอ</button>
-                        <button class="btn btn-secondary" id="scan-stop" style="padding:6px 12px;" disabled>&#9632; หยุด</button>
-                        <button class="btn btn-review" id="scan-upload" style="padding:6px 12px;">&#128247; จากภาพหน้าจอ (มือถือ)</button>
-                        <input type="file" id="scan-file" accept="image/*" style="display:none;">
-                        <label>ฝั่งเดิน: <select id="scan-turn" style="background:#161b22; color:#e6edf3; border:1px solid #30363d; border-radius:6px; padding:3px 6px;"><option value="w">ขาว</option><option value="b">ดำ</option></select></label>
-                        <label>กระดาน: <select id="scan-orient" style="background:#161b22; color:#e6edf3; border:1px solid #30363d; border-radius:6px; padding:3px 6px;"><option value="w">ขาวอยู่ล่าง</option><option value="b">ดำอยู่ล่าง</option></select></label>
-                    </div>
-                    <div style="margin-top:8px; font-size:12px;">
-                        <b style="color:#8b949e;">Teach templates</b> (สำหรับสกิน chess.com/lichess — คลิกตัวหมาก แล้วคลิกช่องหมากจริงบนภาพ 2-3 ช่อง):
-                        <div id="scan-teach-picker" style="display:flex; gap:4px; flex-wrap:wrap; margin-top:4px;"></div>
-                        <button class="btn btn-secondary" id="scan-teach-clear" style="padding:3px 10px; margin-top:6px; font-size:11px;">ล้าง template ที่สอนไว้</button>
-                    </div>
-                    <div id="scan-status" style="margin-top:8px; font-size:12px; color:#38bdf8; min-height:16px;">พร้อม — คอม: "เริ่มจับหน้าจอ" · มือถือ: "จากภาพหน้าจอ" (แคปหน้าจอเกมแล้วเลือกรูป หรือ Ctrl+V วางรูป)</div>
-                </div>
-                <div style="flex:0 1 300px; min-width:260px;">
-                    <div style="font-size:12px; color:#8b949e;">Stockfish 17 &middot; Elo 2850</div>
-                    <div style="height:18px; background:#111; border:1px solid #30363d; border-radius:9px; overflow:hidden; margin:6px 0; position:relative;">
-                        <div id="scan-eval-fill" style="height:100%; width:50%; background:linear-gradient(90deg,#e2e8f0,#f1f5f9); transition:width .4s;"></div>
-                        <span id="scan-eval-text" style="position:absolute; right:8px; top:0; line-height:18px; font-size:11px; font-weight:700; color:#e2e8f0;">0.0</span>
-                    </div>
-                    <div style="font-size:13px; margin:6px 0; min-height:20px;" id="scan-best">&#9822; —</div>
-                    <div style="font-size:11px; color:#8b949e; min-height:30px;" id="scan-comment"></div>
-                    <div style="font-size:12px; color:#8b949e; margin-top:6px;">FEN ที่อ่านได้:</div>
-                    <div id="scan-fen" style="font-family:monospace; font-size:11px; color:#7ee787; word-break:break-all; min-height:14px;">—</div>
-                    <div style="font-size:12px; color:#8b949e; margin-top:8px;">กระดานที่อ่านได้:</div>
-                    <div id="scan-mini" style="display:grid; grid-template-columns:repeat(8,22px); margin-top:4px; border:1px solid #30363d; width:176px;"></div>
-                </div>
-            </div>
-        </div>
-    </div>
 
+    <!-- AI Bot Training Lab Modal -->
     <div class="modal-overlay" id="training-modal">
         <div class="modal-box">
             <div class="modal-header">
@@ -4811,22 +4749,9 @@ window.onload = () => {
          letter-spacing:0.4px; color:#8b949e; background:rgba(33,38,45,0.85);
          border:1px solid #30363d; border-radius:999px; padding:4px 12px;
          pointer-events:none; user-select:none; box-shadow:0 2px 8px rgba(0,0,0,0.35);"
-         title="Gambit Master — league-trained bots, game-over overlay, promotion fix, Alien Gambit">
-        ♟️ Gambit Master · v1.14.2
+         title="Gambit Master — league-trained bots, game review, theme system, SF17 strength dial (v1.15)">
+        ♟️ Gambit Master · v1.15
     </div>
-    <script src="/static/js/scanner.js"></script>
-    <script>
-        // v1.12: Live Scan modal wiring
-        (function () {
-            const modal = document.getElementById('scan-modal');
-            const openBtn = document.getElementById('btn-open-scan');
-            const closeBtn = document.getElementById('btn-close-scan');
-            if (openBtn) openBtn.onclick = () => { modal.classList.add('active'); if (window.LiveScanner) window.LiveScanner.bindUI(); };
-            if (closeBtn) closeBtn.onclick = () => modal.classList.remove('active');
-            if (modal) modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.remove('active'); });
-        })();
-    </script>
-
     <script>
         // v1.14: Theme system wiring — board theme / piece set / UI mode
         (function () {

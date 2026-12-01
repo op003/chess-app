@@ -34,7 +34,7 @@ check('ls ui key', html.includes("'chess_theme_ui'"));
 
 // ---------- 4) every inline script block compiles ----------
 const blocks = [...html.matchAll(/<script>\n([\s\S]*?)\n\s*<\/script>/g)].map(m => m[1]);
-check('script blocks >= 4', blocks.length >= 4);
+check('script blocks >= 3', blocks.length >= 3);
 blocks.forEach((src, i) => {
     try { new Function(src); check(`script block ${i} compiles`, true); }
     catch (e) { check(`script block ${i} compiles (${e.message})`, false); }

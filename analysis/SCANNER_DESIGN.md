@@ -1,3 +1,5 @@
+> **REMOVED in v1.15** — Live Scan feature was removed from the app (user decision, 2026-11-25). This document is kept as historical design reference only; scanner.js, its UI, CSS and tests no longer exist.
+
 # ดีไซน์: Real-time Board Scanner + Share Room (วางแผนไว้ ยังไม่สร้าง)
 
 สถานะ: **PLANNED** (ผู้ใช้เลือก "ยังไม่ทำ" เมื่อ 28 พ.ย.) — โหมดวิเคราะห์ที่ตกลง: **เต็มรูปแบบ (มี best move)**

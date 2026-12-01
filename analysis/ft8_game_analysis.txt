@@ -1,0 +1,45 @@
+FT#8 - BLITZ LOSS: won the QUEEN on move 4, still lost (Custom Trained bot, BLACK)
+==============================================================================
+Date: 2026-11-25    Game: 5-minute blitz on chess.com
+Black: user playing with Gambit Master 'Custom Trained AI Bot' (v1.15)
+White: chess.com opponent (human)    Result: 1-0 — 51.Qc7# (WHITE mates)
+
+VERIFIED: all 101 plies replay legal (python-chess); final FEN:
+2k5/R1Q5/8/2p5/8/6P1/2r4P/5K2 b  — 51.Qc7 is CHECKMATE (Ra7 guards a8/7th, Q covers b8/d8/d7/b7).
+
+THE STORY (SF17 d10 evals, white POV):
+  2.Qh5?? 3.Bb5 Nf6 4.Bxc6?? Nxh5! — white hung the queen; black wins Q for N.
+  eval -6.58 (black +6.6!). Bot's play to here is EXACTLY what the in-app bot plays (book e5/Nc6/Nf6,
+  then the queen grab 8...Nxh5 MATCH). The +6 holds: -6.7, -6.6, -6.5 ... -2.95 after 18...Qxe6.
+  TURNING POINT ply 38 (19...Kd6??): SF swings -2.95 -> +4.51 in ONE move —
+  20.Nxe6! Q for N; even material but black's king is stuck in the open, white Rb7 dominates.
+  From there +3.5 -> +5.5 -> +8.8 (before 36.a8=Q) -> Qc7#.
+
+WHO PLAYED WHAT (bot-match test: real app bot, server params depth=4 max_time=1.5):
+  43/50 black moves MATCH the bot, incl. all book moves and 8...Nxh5, 9...e3!, 13...Bg4+,
+  20...Kxe6, 24...gxf6, 29...Rxf4, 41...Kxe4. 7 moves DIFFER (16...Qd4 vs Be6, 18...e3 vs Bc5,
+  14...Rf8 vs O-O, 18...Qxe6 vs Kxe6!, 26...Rd4 vs Ra5, 35...Rxc2 vs Re8, 42...Ke5 vs Kd5).
+  CRITICAL: at the decisive position (after 19.Nc5+) the app bot plays **Ke7**, NOT the game's Kd6,
+  at d4/1.5s, d5/3s and d6/6s. Kd6 only appears at d7/12s. => 19...Kd6 (the queen-throw) was a
+  human deviation under blitz clock pressure, not the bot's default choice.
+
+REAL BOT WEAKNESSES CONFIRMED (actionable):
+  1. SLOW SEARCH: reaches only depth 2-4 in the 1.5s server cap (3840-18688 nodes). SF reaches d8+
+     in 0.15s. The horizon is why the endgame blindness below happens.
+  2. EVALUATOR LOVES KING ADVENTURES: its own suggestion at ply 36 was Kxe6!! (king grabs the bishop,
+     walking INTO the enemy army) with eval +388. king_attack_weight=24 + aggression 1.8 misfire
+     in the endgame where the king must hide.
+  3. PASSED-PAWN BLINDNESS: while white's a4-a5-a6-a7-a8=Q runner marched (SF already +8.8), the
+     game's rooks went pawn-grabbing: 33...Rxe3+ 35...Rxc2 — the promotion was never contested.
+
+BOT DEPTH/TIME TEST at the decisive position (after 19.Nc5+):
+  d4/1.5s -> Ke7 (d3, 3840 nodes)   d5/3s -> Ke7 (d4)   d6/6s -> Ke7 (d4!)   d7/12s -> Kd6 (d5)
+  Note d6/6s still only reaches depth 4 — the search is the bottleneck, not the time cap.
+
+RECOMMENDATIONS (v1.15.1 candidates):
+  A. Speed up search.py (goal: depth 5-6 within 1.5s) — biggest single strength win for ALL
+     personality bots (Morphy/Kasparov/Carlsen/Custom share the same engine).
+  B. Evaluator: penalize own-king exposure in endgames; add passed-pawn terms.
+  C. Retrain via train_selected.py (has quality gate: candidate must beat the preset).
+
+PGN: analysis/ft8_blitz_loss.pgn

@@ -1,0 +1,9 @@
+[Event "Field Test #8 - 5-min blitz: user+CustomTrained bot (BLACK) loses after winning queen on move 4"]
+[Site "chess.com (5-minute)"]
+[Date "2026.11.25"]
+[Round "?"]
+[White "chess.com opponent (human)"]
+[Black "User + Gambit Master Custom Trained bot (43/50 moves bot-matched at d4/1.5s)"]
+[Result "1-0"]
+
+1. e4 e5 2. Qh5 Nc6 3. Bb5 Nf6 4. Bxc6 Nxh5 5. Bd5 c6 6. Bb3 d5 7. Nf3 dxe4 8. Nxe5 Qd4 9. Nxf7 e3 10. dxe3 Bb4+ 11. Bd2 Bxd2+ 12. Nxd2 Qxb2 13. Ke2 Bg4+ 14. f3 Rf8 15. Nd6+ Kd7 16. N6e4 Be6 17. Rab1 Qe5 18. Bxe6+ Qxe6 19. Nc5+ Kd6 20. Nxe6 Kxe6 21. Rxb7 Rad8 22. Rxa7 Rf5 23. Ne4 Nf6 24. Nxf6 gxf6 25. Rxh7 Re5 26. a4 Rd4 27. Ra1 f5 28. a5 c5 29. f4 Rxf4 30. Rh6+ Kd5 31. a6 Rg4 32. g3 Rge4 33. a7 Rxe3+ 34. Kf2 Re2+ 35. Kf1 Rxc2 36. a8=Q+ Kc4 37. Rh4+ f4 38. Qg8+ Kc3 39. Ra3+ Kd4 40. Rxf4+ Re4 41. Rxe4+ Kxe4 42. Qg6+ Ke5 43. Re3+ Kd5 44. Qg5+ Kc4 45. Qg4+ Kb5 46. Rb3+ Ka5 47. Ra3+ Kb6 48. Qe6+ Kc7 49. Ra7+ Kb8 50. Qb6+ Kc8 51. Qc7# 1-0

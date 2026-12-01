@@ -1,0 +1,9 @@
+[Event "Field Test #7 - vs chess.com Maximum (Elo 3200)"]
+[Site "chess.com"]
+[Date "2026.11.25"]
+[Round "?"]
+[White "Maximum AI (chess.com, 3200)"]
+[Black "Gambit Master SF17 Elo2850 Depth5 (v1.15)"]
+[Result "0-1"]
+
+1. e4 c5 2. Nf3 Nc6 3. Nc3 e5 4. Bc4 Be7 5. d3 d6 6. O-O Nf6 7. Nd5 Nxd5 8. Bxd5 O-O 9. Be3 Be6 10. c3 Qd7 11. h3 Bxd5 12. exd5 Nd8 13. Qb3 Rc8 14. c4 f5 15. a4 f4 16. Bd2 Qf5 17. Rfe1 h5 18. Re4 g5 19. Nh2 Rf7 20. Qd1 Rh7 21. Rb1 Nf7 22. b4 cxb4 23. Bxb4 Qg6 24. Ba5 g4 25. hxg4 b6 26. Bc3 Rf8 27. gxh5 Rxh5 28. c5 Qh6 29. Qxh5 Qxh5 30. cxb6 axb6 31. Nf3 Ng5 32. Nxg5 Bxg5 33. f3 Kf7 34. a5 Rh8 35. Kf2 Qh4+ 36. Ke2 Qh2 37. Rf1 Qxg2+ 38. Rf2 Qg1 39. Be1 Rh1 40. Kd2 bxa5 41. d4 Rh2 42. Ree2 Rxf2 43. Bxf2 Qa1 44. dxe5 dxe5 45. d6 Qb2+ 46. Kd1 Qb1+ 47. Kd2 Qb4+ 48. Kc1 Qxd6 49. Be1 Qa3+ 50. Kd2 Kf6 51. Kc2 Qxf3 52. Rxe5 Kxe5 53. Bc3+ Kd5 54. Bd2 Kc4 55. Bxa5 Qd3+ 56. Kb2 Qb3+ 57. Kc1 Kd3 58. Bc7 Qc2# 0-1

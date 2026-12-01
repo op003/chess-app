@@ -1,0 +1,37 @@
+FT#7 - FIRST-GAME WIN vs chess.com Maximum Elo 3200
+======================================================================
+Date: 2026-11-25    Bot: SF17, dial Elo 2850 / Depth 5 (v1.15; movetime 3.5s, full strength >=2800)
+Opponent: chess.com Maximum AI 3200 (WHITE)    Result: 0-1 — 58...Qc2# (BLACK mates)
+
+Verification: all 116 plies replayed legal (python-chess). One paste quirk fixed:
+13...Rc8 -> Rac8 (disambiguation; the f8-rook had to stay for 19...Rf7).
+Final FEN: 8/2B5/8/6b1/5p2/3k4/2q5/2K5 w - - 7 59
+
+SF17 depth-14 eval at key points (white POV, +good for white):
+  ply  12  6...Nf6 (โอเพนนิ่งเข้าทางมาตรฐาน)        d14  +0.21
+  ply  28  14...f5! (เริ่มบุกปีก f)                 d14  -0.36
+  ply  36  18...g5 (storm ต่อ g)                    d14  -0.35
+  ply  44  22...cxb4 (แลกปีกควีนไซด์)               d14  -0.44
+  ply  54  27...Rxh5 (รถกินเข้า h-file)             d14  -2.85
+  ply  58  29...Qxh5 (แลกควีน)                      d14  -3.83
+  ply  80  40...bxa5 (กินเบี้ย a)                   d14  -5.80
+  ply  86  43...Qa1 (ควีนลึกหลังบ้าน)               d14  -6.25
+  ply  94  47...Qb4+ (เช็คต่อเนื่อง)                d14  -6.44
+  ply 102  51...Qxf3 (กินเบี้ย f3)                  d14  -6.90
+  ply 104  52...Kxe5 (กษัตริย์กินรถ!)               d14  -8.33
+  ply 113  57...Kd3 (กษัตริย์มาปิดจบ)               d14  mate -2
+  ply 114  58.Bc7 (รีดรู้สึก — หมดทางสู้)           d14  mate -1
+
+Key story:
+  Botolith-style kingside space: 1.e4 c5 2.Nf3 Nc6 3.Nc3 e5 4.Bc4 Be7 5.d3 d6 6.O-O Nf6 7.Nd5 Nxd5
+  8.Bxd5 O-O 9.Be3 Be6 10.c3 Qd7 — then BLACK takes the whole kingside: 14...f5 15...f4 17...h5
+  18...g5 24...g4 — four pawn waves while white's pieces (Nh2, Re4) watched. White's counterplay
+  (b4-b5, c4-c5, a4-a5 pawn roller) was met head-on: 22...cxb4 30...axb6 40...bxa5. Queens traded
+  29...Qxh5 with black already clearly better (see ply-58 row). Then pure SF conversion: Ng5!
+  trades, 42...Rxf2 sacrificing the exchange INTO white's king position, queen checks 45-49,
+  51...Qxf3, and the black KING walked up to eat a full rook: 52...Kxe5 53...Kd5 54...Kc4 —
+  king in the endgame while white's lone bishop (dragged to c7 at the end). 55...Qd3+ 56...Qb3+ 57...Kd3 and
+  58...Qc2#: queen protected by the king, every escape covered. Textbook.
+
+Standings post-v1.14.2 (real think time): Hikaru 2820: 1-1. Maximum 3200: 1-0.
+Game PGN: analysis/ft7_maximum3200.pgn

@@ -29,6 +29,23 @@ class SearchTimeout(Exception):
     pass
 
 
+def fast_claim_draw(board: chess.Board) -> bool:
+    """`board.can_claim_draw()` with a halfmove-clock gate.
+
+    Identical outcomes, dramatically cheaper: a threefold repetition of the
+    current position is mathematically impossible with <4 reversible plies,
+    and the fifty-move probe only applies at halfmove_clock >= 99. This skips
+    python-chess's full-stack repetition scan at every search node (it was
+    ~60% of total search time in profiling).
+    """
+    hmc = board.halfmove_clock
+    if hmc >= 100 or (hmc >= 99 and board.can_claim_fifty_moves()):
+        return True
+    if hmc >= 4 and board.can_claim_threefold_repetition():
+        return True
+    return False
+
+
 class SearchEngine:
     def __init__(self, evaluator: Evaluator):
         self.evaluator = evaluator
@@ -50,7 +67,8 @@ class SearchEngine:
         board: chess.Board,
         ply: int,
         hash_move: Optional[chess.Move] = None,
-        captures_only: bool = False
+        captures_only: bool = False,
+        legal_moves: Optional[List[chess.Move]] = None
     ) -> List[chess.Move]:
         """
         Orders legal moves for optimal alpha-beta pruning efficiency:
@@ -58,11 +76,15 @@ class SearchEngine:
         2. MVV-LVA for captures (e.g. Pawn takes Queen before Queen takes Pawn)
         3. Killer moves (moves that produced cutoffs at this depth)
         4. History heuristic scores
+        `legal_moves` may be passed in when the caller already generated them
+        (avoids a second python-chess move generation per node).
         """
-        moves = [
-            m for m in board.legal_moves
-            if not captures_only or board.is_capture(m) or m.promotion
-        ]
+        if legal_moves is None:
+            legal_moves = list(board.legal_moves)
+        if captures_only:
+            moves = [m for m in legal_moves if board.is_capture(m) or m.promotion]
+        else:
+            moves = list(legal_moves)
         scores = []
 
         for move in moves:
@@ -116,8 +138,23 @@ class SearchEngine:
             if (time.time() - self.start_time) > self.time_limit:
                 raise SearchTimeout()
 
-        # Stand-pat score
-        stand_pat = self.evaluator.evaluate(board)
+        # One move generation serves terminal detection AND capture listing.
+        legal = list(board.legal_moves)
+        if not legal:
+            # Same values evaluate() used to return: mated side = -20000 (POV), stalemate = 0.
+            stand_pat = -20000 if board.is_check() else 0
+            if stand_pat >= beta:
+                return beta
+            if stand_pat > alpha:
+                alpha = stand_pat
+            return alpha
+
+        # Stand-pat score — terminal states are already resolved above (and by the
+        # caller); draw & insufficient-material positions score 0 exactly as before.
+        if board.is_insufficient_material() or fast_claim_draw(board):
+            stand_pat = 0
+        else:
+            stand_pat = self.evaluator.evaluate(board, terminal=False)
         if board.turn == chess.BLACK:
             stand_pat = -stand_pat
 
@@ -129,7 +166,7 @@ class SearchEngine:
         if qply >= 6:  # limit quiescence depth
             return stand_pat
 
-        ordered_captures = self.order_moves(board, qply, captures_only=True)
+        ordered_captures = self.order_moves(board, qply, captures_only=True, legal_moves=legal)
 
         for move in ordered_captures:
             board.push(move)
@@ -157,10 +194,12 @@ class SearchEngine:
             if (time.time() - self.start_time) > self.time_limit:
                 raise SearchTimeout()
 
-        # Game over conditions (checked before leaf horizon so mates at depth 0 aren't missed)
-        if board.is_checkmate():
-            return -20000 + ply
-        if board.is_stalemate() or board.is_insufficient_material() or board.can_claim_draw():
+        # Game-over conditions — one move generation also feeds move ordering
+        # (checked before leaf horizon so mates at depth 0 aren't missed)
+        legal_moves = list(board.legal_moves)
+        if not legal_moves:
+            return -20000 + ply if board.is_check() else 0
+        if board.is_insufficient_material() or fast_claim_draw(board):
             return 0
 
         # Transposition table lookup
@@ -187,7 +226,7 @@ class SearchEngine:
         best_move = None
         orig_alpha = alpha
 
-        ordered_moves = self.order_moves(board, ply, hash_move)
+        ordered_moves = self.order_moves(board, ply, hash_move, legal_moves=legal_moves)
 
         for move in ordered_moves:
             board.push(move)
@@ -285,9 +324,16 @@ class SearchEngine:
                         raise SearchTimeout()
 
                 if current_best_move:
+                    stable = (completed_depth >= 1 and current_best_move == best_move)
                     best_move = current_best_move
                     best_score = current_best_score
                     completed_depth = current_depth
+                    # Easy-move early exit: the same move already won two completed
+                    # iterations and 35%+ of the budget is spent — reply now instead
+                    # of burning the whole cap (fast-play request, v1.15.1).
+                    if (stable and current_depth >= 2
+                            and (time.time() - self.start_time) >= 0.35 * self.time_limit):
+                        break
             except SearchTimeout:
                 # Discard partial depth iteration and retain last fully searched best_move
                 break

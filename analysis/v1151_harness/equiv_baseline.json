@@ -1,0 +1,134 @@
+{
+ "eval": {
+  "ft8_critical": -550,
+  "in_check": -20000,
+  "kp_endgame": -80,
+  "middlegame": -610,
+  "pawn_race": -200,
+  "sicilian": 102,
+  "start": 0,
+  "tactics": -71
+ },
+ "search": {
+  "ft8_critical_d2": {
+   "move": "d7e7",
+   "nodes": 334,
+   "score": -381
+  },
+  "ft8_critical_d3": {
+   "move": "d7e7",
+   "nodes": 2000,
+   "score": -381
+  },
+  "ft8_critical_d4": {
+   "move": "d7e7",
+   "nodes": 9325,
+   "score": -381
+  },
+  "in_check_d2": {
+   "move": null,
+   "nodes": null,
+   "score": 0
+  },
+  "in_check_d3": {
+   "move": null,
+   "nodes": null,
+   "score": 0
+  },
+  "in_check_d4": {
+   "move": null,
+   "nodes": null,
+   "score": 0
+  },
+  "kp_endgame_d2": {
+   "move": "e2e4",
+   "nodes": 86,
+   "score": 0
+  },
+  "kp_endgame_d3": {
+   "move": "e1d2",
+   "nodes": 242,
+   "score": 19
+  },
+  "kp_endgame_d4": {
+   "move": "e2e3",
+   "nodes": 460,
+   "score": 19
+  },
+  "middlegame_d2": {
+   "move": "h5f4",
+   "nodes": 1757,
+   "score": 662
+  },
+  "middlegame_d3": {
+   "move": "e6d5",
+   "nodes": 10518,
+   "score": 647
+  },
+  "middlegame_d4": {
+   "move": "e6a2",
+   "nodes": 28734,
+   "score": 604
+  },
+  "pawn_race_d2": {
+   "move": "a7a8q",
+   "nodes": 61,
+   "score": 748
+  },
+  "pawn_race_d3": {
+   "move": "a7a8q",
+   "nodes": 269,
+   "score": 742
+  },
+  "pawn_race_d4": {
+   "move": "a7a8q",
+   "nodes": 619,
+   "score": 748
+  },
+  "sicilian_d2": {
+   "move": "d1h5",
+   "nodes": 324,
+   "score": 124
+  },
+  "sicilian_d3": {
+   "move": "b1c3",
+   "nodes": 2893,
+   "score": 262
+  },
+  "sicilian_d4": {
+   "move": "b1c3",
+   "nodes": 11528,
+   "score": 116
+  },
+  "start_d2": {
+   "move": "g1f3",
+   "nodes": 178,
+   "score": 0
+  },
+  "start_d3": {
+   "move": "g1f3",
+   "nodes": 1235,
+   "score": 176
+  },
+  "start_d4": {
+   "move": "b1c3",
+   "nodes": 3595,
+   "score": 0
+  },
+  "tactics_d2": {
+   "move": "h5f7",
+   "nodes": 288,
+   "score": 19999
+  },
+  "tactics_d3": {
+   "move": "h5f7",
+   "nodes": 3171,
+   "score": 19999
+  },
+  "tactics_d4": {
+   "move": "h5f7",
+   "nodes": 8309,
+   "score": 19999
+  }
+ }
+}

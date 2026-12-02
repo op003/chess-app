@@ -68,6 +68,24 @@ class TestGambitEngine(unittest.TestCase):
             self.assertIsNotNone(move)
             self.assertIn(move, board.legal_moves)
 
+    def test_fast_claim_draw_gate_matches_can_claim_draw(self):
+        """v1.15.1: the halfmove-clock gated draw probe must return the same
+        verdict as board.can_claim_draw() in every regime (fresh, repetition,
+        fifty-move boundary at 99, and clock >= 100)."""
+        from app.engine.search import fast_claim_draw
+        cases = [
+            chess.Board(),
+            chess.Board("r4r2/pp1k2pp/2p1q3/2N4n/8/4PP2/P1PNK1PP/1R5R b - - 1 19"),
+            chess.Board("8/8/8/8/8/2n5/8/K5k1 w - - 99 80"),
+            chess.Board("8/8/8/8/8/8/8/K5k1 w - - 100 80"),
+        ]
+        rep = chess.Board()
+        for u in ["g1f3", "g8f6", "f3g1", "f6g8", "g1f3", "g8f6", "f3g1", "f6g8"]:
+            rep.push_uci(u)
+        cases.append(rep)
+        for b in cases:
+            self.assertEqual(fast_claim_draw(b), b.can_claim_draw(), b.fen())
+
 
 if __name__ == "__main__":
     unittest.main()

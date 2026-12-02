@@ -1,0 +1,45 @@
+FT#9 - BLITZ LOSS AS WHITE: won the queen trade (+3.4), still lost to the a-pawn race
+==============================================================================
+Date: 2026-11-25    Game: 5-minute blitz on chess.com
+White: user playing with Gambit Master 'Custom Trained AI Bot' (v1.15)
+Black: chess.com opponent (human)    Result: 0-1 — White resigned before 50...Qxe1#
+
+VERIFIED: 99 plies replay legal (python-chess); final FEN
+8/5k1p/2p3pP/8/1bp2P2/8/r7/2q1RK2 b — 50...Qxe1# is FORCED MATE IN 1 (Qc1xe1 guarded by Bb4).
+Paste quirks resolved by legality: 46...Qc3+ (from garbled 'a1cRe1') and 49...Qc1+ (from 'c3c1') —
+both checks; every later token then validates, incl. 50.Re1 blocking the c1-f1 ray.
+
+THE STORY (SF17 d10 evals, white POV):
+  +2.64 (8...Qd7) -> 9...dxe5 opened the d-file ON white's own Qd3, but 10.Nxe5 Qxd3 11.cxd3
+  = queen trade with white UP A PAWN: +3.41. White was WINNING at move 11.
+  Slide: 14...Bxb4 +2.20 -> 21.a3?? Bxa3! grabbed -> -1.01 (22...Bb4) -> rook trade chaos
+  25.Rxe4 Rxe4 26.dxe4 -> 30...Rb3 -3.49 -> 34.Re5?? Rxc3! (knight was hanging since 30...Rb3;
+  -5.77) -> a-pawn: a5-a4-a3-a2-a1=Q at move 41 (-9.30) -> 44...Rxg4 -> forced mate.
+  WHITE'S H-PAWN RACE WAS DEAD ON ARRIVAL: h7 blocked it the whole way (h4-h5-h6 then stuck);
+  black's a-pawn was fully free. The promotion race was lost structurally, not tactically.
+
+BOT-MATCH (real app bot, prod HEAD, server params depth=4 max_time=1.5): 12/17 white moves MATCH:
+  8.Qd3, 9.dxe5, 21.a3, 25.Rxe4, 29.Nc3, 30.e5, 31.Rd8+, 34.Re5, 37.h4, 40.h6, 46.Re4, 50.Re1.
+  The BOT played the ENTIRE losing endgame: 34.Re5 (eval -564 = least-bad in a depth-4 horizon; the
+  knight was already lost), the h-pawn pushes (eval -1415 at 40.h6 — it knew it was lost and pushed
+  a blocked pawn as the only 'activity'), and the king walk f2-g1-f1 dodging queen checks.
+  User deviations (5): 10.Nxe5 (fine — SF scores the game's line +3.41 vs bot's Qxd7+ +2.88),
+  20.Rc4/22.Rc3 (shuffle), 24.g4 (weak), 27.Rd1 (bot's Rc1 — fighting the c4/a-passers — was the
+  right IDEA, eval +45 at the time, but depth 4 couldn't turn it into a save).
+
+TRAINED WEIGHTS CHECK: passed_pawn_weight=25.0 EXISTS, king_safety=18.0 — the evaluator sees
+passers; the blindness is SEARCH DEPTH (depth 2-4 in the 1.5s cap), same conclusion as FT#8.
+
+FIX SHIPPED — v1.15.1 (same PR as this report):
+  - search.py: python-chess can_claim_draw() was ~60% of all search time (full stack rescan per
+    node) -> fast_claim_draw() gate (hmc>=100 / >=99 fifty probe / >=4 threefold probe): IDENTICAL
+    outcomes, proven on a 21-point baseline (moves+scores+nodes byte-equal, equiv_baseline.json).
+  - one move-generation per node (terminal + ordering share it); evaluate(terminal=False) at leaves;
+    PST dict hoisted to module constant; easy-move early exit (same best move 2 iterations + 35%
+    budget spent -> reply immediately).
+  - Result: nodes/sec 2,861->7,816 and 2,645->9,392 (2.7-3.5x); depth in 1.5s: 2->3 (middlegame),
+    3->4 (ft8 critical position); stable positions answer in ~1.0s instead of 1.5s. Search results
+    are GUARANTEED IDENTICAL to v1.15 at equal depth — only the horizon deepens.
+  - pytest 39/39 (new: fast_claim_draw equivalence test), theme/gameover/promotion/offline green.
+
+PGN: analysis/ft9_blitz_white.pgn

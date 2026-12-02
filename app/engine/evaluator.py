@@ -91,6 +91,17 @@ KING_ENDGAME_TABLE = [
 # Total non-pawn material (both sides) at the start of a game — used for phase
 MAX_PHASE_NPM = 2 * (2 * 315 + 2 * 330 + 2 * 500 + 900)
 
+# Piece-square tables used by evaluate() — hoisted to module level (v1.15.1)
+# so the per-call dict rebuild is gone. Same mapping and insertion order as before.
+_PST_TABLES = {
+    chess.PAWN: PAWN_TABLE,
+    chess.KNIGHT: KNIGHT_TABLE,
+    chess.BISHOP: BISHOP_TABLE,
+    chess.ROOK: ROOK_TABLE,
+    chess.QUEEN: QUEEN_TABLE,
+    chess.KING: KING_MIDGAME_TABLE,
+}
+
 
 @dataclass
 class EvalWeights:
@@ -145,17 +156,21 @@ class Evaluator:
     def update_weights(self, weights: EvalWeights) -> None:
         self.weights = weights
 
-    def evaluate(self, board: chess.Board) -> int:
+    def evaluate(self, board: chess.Board, terminal: bool = True) -> int:
         """
         Evaluate board in centipawns from White's perspective.
         Positive = White is better, Negative = Black is better.
+        `terminal=False` skips the mate/stalemate/draw checks for callers that
+        have already resolved terminal states (search leaf nodes) — a pure
+        speed optimization with identical values for non-terminal positions.
         """
         # Terminal condition check
-        if board.is_checkmate():
-            # If side to move is checkmated, the opponent won
-            return -20000 if board.turn == chess.WHITE else 20000
-        if board.is_stalemate() or board.is_insufficient_material() or board.can_claim_draw():
-            return 0
+        if terminal:
+            if board.is_checkmate():
+                # If side to move is checkmated, the opponent won
+                return -20000 if board.turn == chess.WHITE else 20000
+            if board.is_stalemate() or board.is_insufficient_material() or board.can_claim_draw():
+                return 0
 
         score = 0.0
         w = self.weights
@@ -169,14 +184,7 @@ class Evaluator:
             chess.QUEEN: w.queen_val,
         }
 
-        tables = {
-            chess.PAWN: PAWN_TABLE,
-            chess.KNIGHT: KNIGHT_TABLE,
-            chess.BISHOP: BISHOP_TABLE,
-            chess.ROOK: ROOK_TABLE,
-            chess.QUEEN: QUEEN_TABLE,
-            chess.KING: KING_MIDGAME_TABLE,
-        }
+        tables = _PST_TABLES
 
         white_material = 0.0
         black_material = 0.0

@@ -1,0 +1,47 @@
+FT#10 - 'GREAT IN RAPID, FALLS APART IN BLITZ' - dissected
+==========================================================================
+Date: 2026-11-25    Game: 5-minute blitz on chess.com (Caro-Kann: 1.e4 c6 2.Nf3 Nf6 3.Nc3)
+White: chess.com opponent (human)    Black: user + Custom Trained bot (v1.15 build)
+Result: black crushed — final FEN 8/7k/Q7/8/3B4/2P2NP1/PP3P1K/8 w; material Q+B+N+5P vs N+2P (+20)
+SF17 d10: white has forced mate at the end (mate 2) — 'lost completely' confirmed.
+
+VERIFIED: all 90 plies replay legal (python-chess).
+
+THE STORY (SF17 d10 evals, white POV):
+  3...Qa5?! (+1.39) — bot's own early queen sortie, already uncomfortable.
+  6...Bd6?! (+3.58) — USER deviation (bot would play 6...cxd5! winning the d5 pawn). The bot's
+  Qa5 setup is what allowed 7.dxe6! fxe6: black's king cover shredded for a pawn. +3.56 at move 8.
+  11...Kf7 12...Kf8 13...Kf7 14...Kf8 — the KING DANCE: 3 of 4 were bot moves; it burned ~5 tempi
+  dodging the knight while white organized (+4.13).
+  17...Nxe4! 21...Rxe4! 23...Bxh2+ (user) — black's aggression brought SWINGS but never the eval:
+  +4.34 -> +6.80. Then the killer: 24...Qc7+?? — BOT — landing the queen on UNDEFENDED c7 (its own
+  search showed -624 and it still chose the check), 25...Re7?? BOT (ignores Bf4), 26...Rxe1 BOT,
+  27.Bxc7! QUEEN FALLS (+8.23). Mop-up: 36.Bxd8 (2nd rook), Qxb6, Qxa6, Qxg7... +20, forced mate.
+
+BOT-MATCH (real app bot, server params depth=4 max_time=1.5): 11/16 black moves MATCH:
+  MATCH: 3...Qa5, 11...Kf7, 12...Kf8, 14...Kf8, 17...Nxe4, 21...Rxe4, 24...Qc7+, 25...Re7,
+         26...Rxe1, 27...Rxd1, 31...Kg6 (its eval read -19996 = mate incoming).
+  USER deviations (5): 6...Bd6 (bot's cxd5 was BETTER), 13...Kf7 (bot Kg8), 16...Qd5 (bot Nxe4),
+  23...Bxh2+ (bot Re6), 45...Kh7 (bot Kf7).
+
+WHY 'RAPID GREAT / BLITZ BROKE' — the mechanism:
+  1. The bot has NO time-control awareness: same 1.5s cap and same depth slider in both modes.
+  2. Blitz reaches SHARP positions fast (this game was already lost at move 6-8); sharp positions
+     are exactly where a depth-2-4 horizon fails hardest (FT#8/9/10 all confirmed). In Rapid the
+     same bot sees calmer structures where depth 4 is enough.
+  3. Under blitz clock the HUMAN deviates from the bot's suggestions (FT#8: Kd6; here Bd6/Bxh2+) —
+     the bot cannot cover deviations it never computed.
+  4. The dance + queen-hang are SHUFFLE/PERPETUAL illusions: without repetition awareness the
+     search happily returns to the same positions and misreads checking lines as compensation.
+
+FIXES SHIPPED:
+  - v1.15.1 (deployed earlier today): search 2.7-3.5x faster -> +1 depth in the same 1.5s cap.
+  - v1.15.2 (this PR): path-repetition rule in the search — a position seen twice on the current
+    search path scores as a draw (Stockfish-style convention). Kills shuffle/perpetual illusions,
+    stops the king-dance style drift, never inflates a winning eval. Verified: fixed-depth node
+    counts essentially unchanged on quiet positions (9325 = 9325, 28674 -> 28674), pytest 40/40
+    (new: repetition counters are path-scoped and unwind cleanly), draw-gate equivalence test green.
+  - ADVICE: set the Depth slider to 5 in BOTH modes (v1.15.1 makes it fit the budget); for best
+    'bot form' prefer 10-min Rapid when mirroring bot moves — 5-min blitz punishes copy delay.
+
+PGN: analysis/ft10_blitz_black.pgn

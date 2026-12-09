@@ -2,7 +2,7 @@ import json, chess, time
 from app.engine.search import SearchEngine
 from app.engine.evaluator import Evaluator
 
-base = json.load(open("equiv_baseline.json"))
+base = json.load(open("analysis/v1151_harness/equiv_baseline.json"))
 POSITIONS = {
     "start": chess.STARTING_FEN,
     "sicilian": "rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w - - 0 2",

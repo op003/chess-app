@@ -296,6 +296,20 @@ class SearchEngine:
         self.start_time = time.time()
         self.time_limit = max_time
         self.path_counts.clear()  # v1.15.2: repetition counters are path-scoped per search call
+        # v1.15.3: seed the counters with REAL game history (the stack survives
+        # board.copy()). A position already played twice in the game is a
+        # claimable draw and one more visit must score 0; a once-played position
+        # reached again counts 2 on the path (two-fold draw convention).
+        # Effect: the winning side breaks check-shuffle cycles, the losing side
+        # actively steers toward repetition draws.
+        if board.move_stack:
+            stack_moves = []
+            while board.move_stack:
+                stack_moves.append(board.pop())  # pop order = reversed; undo below in chronological order
+            for m in reversed(stack_moves):
+                board.push(m)
+                h = chess.polyglot.zobrist_hash(board)
+                self.path_counts[h] = self.path_counts.get(h, 0) + 1
 
         legal_moves = list(board.legal_moves)
         if not legal_moves:

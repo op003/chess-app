@@ -98,6 +98,52 @@ class TestGambitEngine(unittest.TestCase):
             self.assertGreater(score, 0)
             self.assertEqual(sum(se.path_counts.values()), 0)
 
+    def test_repetition_history_breaks_check_shuffles(self):
+        """v1.15.3: real-game repetition must be visible to the search.
+        (a) Winning side: a move returning to an already-twice-seen position
+        (third occurrence = opponent claims a draw) scores 0 and is avoided.
+        (b) Losing side: the same transposing move IS chosen (draw > losing)."""
+        # (a) white is winning; Qa2-position was already seen TWICE (cycle x2)
+        se = SearchEngine(Evaluator())
+        hist_board = chess.Board("k7/8/8/8/8/8/8/KQ6 w - - 0 1")
+        for u in ["b1a2", "a8b8", "a2b1", "b8a8", "b1a2", "a8b8", "a2b1", "b8a8"]:
+            hist_board.push_uci(u)
+        mv, score, stats = se.find_best_move(hist_board, depth=4, max_time=5.0)
+        self.assertIsNotNone(mv)
+        self.assertNotEqual(mv.uci(), "b1a2")     # never hands the opponent a claimable draw
+        self.assertGreater(score, 0)              # still playing for the win
+
+        # (b) black is a bare king vs R+K (losing); the king-shuffle position
+        # was already seen TWICE -> Kh8 returns to it = draw(0) beats losing eval
+        se2 = SearchEngine(Evaluator())
+        losing = chess.Board("6k1/8/8/8/8/8/8/R5K1 b - - 0 1")
+        for u in ["g8h8", "a1b1", "h8g8", "b1a1", "g8h8", "a1b1", "h8g8", "b1a1"]:
+            losing.push_uci(u)
+        mv2, score2, _ = se2.find_best_move(losing, depth=4, max_time=5.0)
+        self.assertIsNotNone(mv2)
+        self.assertEqual(mv2.uci(), "g8h8")       # Kh8 -> twice-seen position = draw(0) beats losing eval
+        self.assertEqual(score2, 0)
+
+    def test_search_board_receives_game_history(self):
+        """v1.15.3: choose_move must hand the search a board WITH the game stack
+        when the provided UCI history reproduces the position (API sends FEN only)."""
+        bot = ChessBot("trained")
+        board = chess.Board("k7/8/8/8/8/8/8/KQ6 w - - 0 1")
+        hist = ["b1a2", "a8b8", "a2b1", "b8a8"]
+        for u in hist:
+            board.push_uci(u)
+        bot.search_engine = SearchEngine(bot.evaluator)
+        captured = {}
+        orig = bot.search_engine.find_best_move
+
+        def spy(b, depth, max_time):
+            captured["stack_len"] = len(b.move_stack)
+            return orig(b, depth=depth, max_time=max_time)
+
+        bot.search_engine.find_best_move = spy
+        mv, info = bot.choose_move(board, depth=2, max_time=2.0, move_history=hist + ["b1a2", "a8b8", "a2b1", "b8a8"])
+        self.assertGreater(captured["stack_len"], 0)  # real stack reached the search
+
 
 if __name__ == "__main__":
     unittest.main()

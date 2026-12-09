@@ -340,7 +340,21 @@ class ChessBot:
                 pass
 
         # 2. Search Engine Calculation
-        best_move, score, stats = self.search_engine.find_best_move(board, depth=depth, max_time=max_time)
+        # v1.15.3: give the search the real game stack — the API passes a
+        # stackless board (FEN only), so repetition awareness (threefold probe +
+        # path-repetition rule) never saw played positions before. When the UCI
+        # history reproduces exactly this position, search the replayed board
+        # (with the full stack) instead.
+        search_board = board
+        if move_history_uci and self._history_matches_board(move_history_uci, board):
+            try:
+                replayed = chess.Board()
+                for uci in move_history_uci:
+                    replayed.push_uci(uci)
+                search_board = replayed
+            except Exception:
+                search_board = board
+        best_move, score, stats = self.search_engine.find_best_move(search_board, depth=depth, max_time=max_time)
         stats["is_book"] = False
         stats["eval_cp"] = score
         return best_move, stats

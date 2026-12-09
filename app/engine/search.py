@@ -52,6 +52,7 @@ class SearchEngine:
         self.tt: Dict[int, Tuple[int, int, int, Optional[chess.Move]]] = {}  # key: (score, depth, flag, best_move)
         self.killer_moves: List[List[Optional[chess.Move]]] = [[None, None] for _ in range(64)]
         self.history_scores: Dict[Tuple[chess.Square, chess.Square], int] = {}
+        self.path_counts: Dict[int, int] = {}  # v1.15.2: occurrences of each position on the current search path
         self.nodes_searched = 0
         self.start_time = 0.0
         self.time_limit = 1.0  # seconds
@@ -61,6 +62,7 @@ class SearchEngine:
         self.tt.clear()
         self.killer_moves = [[None, None] for _ in range(64)]
         self.history_scores.clear()
+        self.path_counts.clear()
 
     def order_moves(
         self,
@@ -202,8 +204,24 @@ class SearchEngine:
         if board.is_insufficient_material() or fast_claim_draw(board):
             return 0
 
-        # Transposition table lookup
+        # v1.15.2: path-repetition awareness (standard engine practice). A position
+        # already seen twice on the CURRENT search path is treated as a draw:
+        # shallow searches otherwise overvalue perpetual/shuffle lines (FT#10:
+        # the Kf7/Kf8 king dance and check-attack illusions). Path-scoped counters
+        # keep this correct across branches; rep-draw scores are never TT-stored
+        # (early return below) because they are path-dependent.
         board_hash = chess.polyglot.zobrist_hash(board)
+        if self.path_counts.get(board_hash, 0) >= 2:
+            return 0
+        self.path_counts[board_hash] = self.path_counts.get(board_hash, 0) + 1
+        try:
+            return self._alpha_beta_body(board, depth, alpha, beta, ply, board_hash, legal_moves)
+        finally:
+            self.path_counts[board_hash] -= 1
+
+    def _alpha_beta_body(self, board: chess.Board, depth: int, alpha: int, beta: int,
+                         ply: int, board_hash: int, legal_moves: List[chess.Move]) -> int:
+        """TT lookup + move loop; runs inside alpha_beta's repetition counter."""
         hash_move = None
         if board_hash in self.tt:
             tt_score, tt_depth, tt_flag, tt_move = self.tt[board_hash]
@@ -277,6 +295,7 @@ class SearchEngine:
         self.nodes_searched = 0
         self.start_time = time.time()
         self.time_limit = max_time
+        self.path_counts.clear()  # v1.15.2: repetition counters are path-scoped per search call
 
         legal_moves = list(board.legal_moves)
         if not legal_moves:

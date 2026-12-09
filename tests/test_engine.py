@@ -86,6 +86,18 @@ class TestGambitEngine(unittest.TestCase):
         for b in cases:
             self.assertEqual(fast_claim_draw(b), b.can_claim_draw(), b.fen())
 
+    def test_path_repetition_counters_are_path_scoped(self):
+        """v1.15.2: the search's repetition counters must fully unwind after a
+        search (no leakage across calls), and the winning side must still see
+        progress (repetition=draw never inflates a winning eval)."""
+        se = SearchEngine(Evaluator())
+        board = chess.Board("k7/8/8/8/8/8/8/KQ6 w - - 0 1")  # K+Q vs K: white winning
+        for _ in range(2):
+            mv, score, stats = se.find_best_move(board, depth=4, max_time=2.0)
+            self.assertIsNotNone(mv)
+            self.assertGreater(score, 0)
+            self.assertEqual(sum(se.path_counts.values()), 0)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,10 @@
+[Event "Field Test #11 - 5-min blitz: bot WHITE vs smooth human attack (Blackmar-Diemer gone wrong)"]
+[Site "chess.com (5-minute)"]
+[Date "2026.11.25"]
+[Round "?"]
+[White "User + Gambit Master Custom Trained bot (16/23 moves bot-matched at d4/1.5s)"]
+[Black "chess.com opponent (human)"]
+[Result "*"]
+[Termination "White resigned before 22...Qd1+ 23.Rxd1 Rxd1# (queen sac mate)"]
+
+1. d4 d5 2. e4 dxe4 3. Nc3 f5 4. Bc4 e6 5. Qh5+ g6 6. Bb5+ c6 7. Bg5 Be7 8. Bxe7 Qxe7 9. Qe2 cxb5 10. Qxb5+ Nc6 11. Nge2 Bd7 12. Qxb7 Qd8 13. Qb5 Nxd4 14. Qc5 Nxc2+ 15. Kd2 Nxa1 16. Rxa1 Ba4+ 17. Ke1 Qd7 18. Qe5 Nf6 19. Qxf6 Rf8 20. Qe5 Rd8 21. Nxa4 Qd2+ 22. Kf1 Qd1+ *

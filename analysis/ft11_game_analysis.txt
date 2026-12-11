@@ -1,0 +1,41 @@
+FT#11 - 'SWATTED SOFTLY': Blackmar-Diemer by the bot, killed by Nd4-c2 fork + queen-sac mate
+==============================================================================
+Date: 2026-11-25    Game: 5-minute blitz on chess.com
+White: user + Custom Trained bot (v1.15.3)    Black: chess.com opponent (human)
+Result: 0-1 by resignation — final played position after 22.Kf1 Qd1+!:
+  23.Rxd1 (forced) 23...Rxd1# — SF d14 confirms #-2 already at the last white move.
+  Notably WHITE was +9 material when mated (queen grabs vs naked king).
+
+VERIFIED: 45 plies replay legal (python-chess).
+
+THE STORY (SF17 d10 evals, white POV):
+  1.d4 d5 2.e4 dxe4 = Blackmar-Diemer gambit (BOT BOOK MATCH, by design). 3.Nc3 f5!? 4.Bc4 e6
+  5.Qh5+ g6! — the queen is hit (ply 12 -4.30: 6.Bb5+?? c6! saved the bishop, NOT the queen).
+  GAME deviated here: 6.Bb5+ (bot would play 4.Qh5+ earlier and 6.Qd1 NOW — retreat the queen).
+  The queen stayed hanging THREE moves (7.Bg5 8.Bxe7 with bot playing Qe2/Qe2/Qe2 in its place).
+  Black never took gxh5! — white survived by luck and grabbed: 10.Qxb5+ 12.Qxb7 (bot MATCH -148:
+  greedy but 'best' in its horizon) while the king sat on e1 forever.
+  Then the swat: 13...Nd4! 14...Nc2+!! (K+R fork — ply 28 eval -5.71) 15...Nxa1 16.Rxa1 Ba4!
+  (bishop hunts the surviving rook) 17...Qd7 21...Qd2+! 22.Kf1 (FORCED — verified: only legal
+  move, SF d14 #-2) Qd1+!! 23.Rxd1 Rxd1#. Material was +9 WHITE when the mate landed.
+
+BOT-MATCH (HEAD v1.15.3, server d4/1.5s): 16/23 white moves MATCH.
+  MATCH: the book opening (Budapest->BD), 10.Qxb5+, 11.Nge2, 12.Qxb7, 13.Qb5, 14.Qc5, 15.Kd2,
+  16.Rxa1, 17.Ke1, 19.Qxf6, 20.Qe5, 21.Nxa4, 22.Kf1 (forced), 23.Rxd1 — the whole raid-and-mate
+  sequence was played by the bot under the horizon it could see.
+  USER deviations (7): 2.e4 (bot book: QGD->c4 = Queen's Gambit instead), 4.Bc4 (bot 4.Qh5+ +270!),
+  5.Qh5+ (bot 5.d5), 6.Bb5+ (bot 6.Qd1!), 7.Bg5 (bot 7.Qe2), 8.Bxe7 (bot 8.Qe2), 18.Qe5 (bot 18.Nxa4).
+  The three queen-retreat moves (6.Qd1/7.Qe2/8.Qe2) would have saved the queen that hung since move 5.
+
+WHY 'SWATTED SOFTLY':
+  1. The bot's opening book offered a legitimate pawn-sac attack (BD), but 5.Qh5+?? g6 hung the
+     queen immediately — the BOOK line needs 4.Qh5+ (its own suggestion, +270).
+  2. White NEVER castled (e4/d4 opened + king walked Ke1/Kd2/Ke1 chasing forks) — Nd4! c2+ forked
+     the naked king with the rook and the end came by force: Nxa1, Ba4, Qd2+, Qd1+!!, Rxd1#.
+  3. Verified NO engine bug this time: 22.Kf1 was the only legal move; the loss was already forced
+     (SF #-2). The v1.15.1 easy-move exit was suspected but CLEARED of blame (checked before fixing).
+
+ADVICE: when the bot's book offers the Blackmar-Diemer, follow its own continuation (4.Qh5+),
+and always ask 'is my queen hanging?' before grabbing pawns with a central king (12.Qxb7).
+
+PGN: analysis/ft11_blitz_white_bd.pgn

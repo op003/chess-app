@@ -1,0 +1,9 @@
+[Event "Field Test #12 - 5-min blitz: bot WHITE vs Caro-Kann double-bishop sac, mated by two new queens"]
+[Site "chess.com (5-minute)"]
+[Date "2026.11.25"]
+[Round "?"]
+[White "User + Gambit Master Custom Trained bot (48/59 moves bot-matched at d4/1.5s)"]
+[Black "chess.com opponent (human)"]
+[Result "0-1"]
+
+1. e4 c6 2. d4 d5 3. Nc3 dxe4 4. Nxe4 Bf5 5. Ng3 Bg6 6. h4 e6 7. Nf3 Nf6 8. Bd3 Bd6 9. Bxg6 hxg6 10. Qd3 Qc7 11. Bg5 Bxg3 12. Bxf6 Bxf2+ 13. Kxf2 gxf6 14. Ke3 Nd7 15. h5 gxh5 16. Rh4 O-O-O 17. Rah1 f5 18. Rxh5 Rxh5 19. Rh3 Nf6 20. Rxh5 Rg8 21. g3 Rxg3 22. Rh8+ Kd7 23. c3 Ng4+ 24. Ke2 Rg2+ 25. Kf1 Qg3 26. Ne5+ Nxe5 27. Qxg3 Rxg3 28. dxe5 Re3 29. Rb8 Kc7 30. Rf8 Rxe5 31. Rxf7+ Kb6 32. Kg2 Re2+ 33. Kf3 Rxb2 34. Re7 Rxa2 35. Rxe6 Ra5 36. Kf4 Rc5 37. Re3 a5 38. Re5 Rxe5 39. Kxe5 a4 40. Kxf5 a3 41. c4 a2 42. Ke5 a1=Q+ 43. Ke4 Qb1+ 44. Kd4 Qb2+ 45. Ke3 Qc3+ 46. Kf4 Qxc4+ 47. Ke5 Kc5 48. Kf5 b6 49. Ke5 b5 50. Kf5 b4 51. Ke5 b3 52. Kf6 b2 53. Kf5 b1=Q+ 54. Ke5 Qd4+ 55. Ke6 Qb3+ 56. Ke7 Qd6+ 57. Ke8 Qbb8+ 58. Kf7 Qbc7+ 59. Kg8 Qdd8# 0-1

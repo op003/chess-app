@@ -1,0 +1,42 @@
+FT#12 - CARO-KANN DOUBLE-BISHOP SAC: white (bot) mated by TWO promoted queens
+==============================================================================
+Date: 2026-11-25    Game: 5-minute blitz on chess.com
+White: user + Custom Trained bot (v1.15.3)    Black: chess.com opponent (human)
+Result: 0-1 — 59...Qd8# CHECKMATE (Qc7 covers rank 7, Qd8 covers rank 8; black promoted twice)
+
+VERIFIED: 118 plies replay legal (python-chess). One paste gap reconstructed: white's 20th move
+(20.Rxh5 recapture) was missing from the numbered list; token pairing confirms it — every other
+ply validates and the final position is an exact checkmate (FEN 3q2K1/2q5/2p5/2k5/8/8/8/8 w).
+
+THE STORY (SF17 d12 evals, white POV):
+  1.e4 c6 2.d4 d5 3.Nc3 dxe4 4.Nxe4 Bf5 5.Ng3 Bg6 6.h4!? — the bot's anti-Caro pawn storm (MATCH).
+  11...Bxg3! (-1.30) 12.Bxf6 Bxf2+! 13.Kxf2 gxf6 (-2.08) — the human gave BOTH bishops for the
+  white knight pair + kingside pawn; the g-file opened AT white's king and it could never castle
+  (Kxf2 had already moved it). 15.h5 gxh5! (-3.44) — the storm pawn opened the g-file WIDER.
+  White grabbed everything it could see: Rxh5/Rxh5 rook trade, 22.Rh8+, 27.Qxg3! (queen takes the
+  black queen) Rxg3! (rook takes the white queen) — always 'least-bad' per its depth-4 horizon
+  (evals drifting -2.6 -> -4.2). Then the races: black's a-pawn and b-pawn vs white's king hunt.
+  42...a1=Q (-7.80 in bot's eyes) 53...b1=Q (SECOND queen, -12.79) 59...Qd8# — black's TWO new
+  queens boxed the white king: rank 7 by Qc7, rank 8 by Qd8. Material was -19 when mate landed.
+
+BOT-MATCH (HEAD v1.15.3, server d4/1.5s): 48/59 white moves MATCH — including 13.Kxf2 (accepting
+  both sacs), 18.Rxh5, 27.Qxg3, 31.Rxf7+, 39.Kxe5, 40.Kxf5, and the entire final king walk
+  (52.Kf6 eval -2531, 56.Ke7 -19996, 59.Kg8 -19998 — the bot KNEW mate was coming, nothing better).
+  USER deviations (11): 8.Bd3 (bot Bf4 +0.66), 11.Bg5 (bot Be3 +0.57), 14.Ke3!! (bot Rae1 +0.72 —
+  THE decisive one: the game's king walk started here and the position sank -0.7 -> -3.4 within 2
+  moves), 16.Rh4 (bot g4), 19.Rh3 (bot Rxh5), 21.g3 (bot Rg5), 23.c3 (bot Qc4), 32.Kg2 (bot Kf2),
+  46.Kf4 (bot Ke4), 53.Kf5 (bot Ke7), 54.Ke5 (bot Kg5).
+
+WHY IT LOST (mechanism, no engine bug):
+  1. The bot ACCEPTED the double-bishop sac at depth 4 — each capture was individually 'best' in
+     its horizon; SF d12 agrees the sacs were simply strong (black's attack was worth more than the
+     material white could grab). The eval gap (-4 believed vs -19 real) is the shallow horizon again.
+  2. 14.Ke3 (user) exposed the king permanently — the bot's Rae1 would have connected rooks with
+     the king still able to shuffle to safety.
+  3. Endgame race: bot king hunted pawns (Kxe5, Kxf5 — correct per depth 4) while black's free
+     a/b passers both promoted; a depth-4 horizon cannot weigh 'his pawn vs my pawn' races correctly.
+
+ADVICE: vs the Caro-Kann the bot's own plan (8.Bf4/11.Be3/14.Rae1 — quiet development, keep the
+  extra pawn) was BETTER than storming; follow its suggestion when eval_cp is positive.
+
+PGN: analysis/ft12_carokann_sacs.pgn

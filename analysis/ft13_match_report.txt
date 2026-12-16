@@ -1,0 +1,66 @@
+FT#13 — CHAMPIONSHIP MATCH: Custom Trained AI (Gen-6) vs Bobby Fischer (FischerBot 1972)
+==============================================================================================
+Date: 2025-11-25 · Sandbox · 20 games · Opening seed pool (10 openings), engines take over from ply 4-5
+Configs (both shipped prod settings): trained = Gen-6 weights, depth unbounded, 1.5s/move ·
+fischer = era 'world' (1972, book_later=True): real-game book (731 games) + PVS + style guardrail, 1.3s/move
+Draw rules: threefold/50-move claimable, 240-ply cap (unused)
+
+FINAL SCORE: Bobby Fischer 1972 20.0 — 0.0 Custom Trained AI
+  Fischer as White: 10/10  ·  as Black: 10/10
+  All 20 games ended by CHECKMATE (rules termination) — zero draws
+  Game length: min 41 / avg 75 / max 98 plies
+  Match mathematically clinched after game 11 (score 11.0-0.0)
+
+Per-game table:
+ # Fischer Opening                     Result Plies Book/Total  AvgD     Nodes  Termination
+ 1   White Ruy Lopez                      1-0    81     2/38     7.6    793580  rules
+ 2   Black Open Sicilian                  0-1    82     5/39     7.1    686430  rules
+ 3   White Caro-Kann                      1-0    91     2/44     7.8    783096  rules
+ 4   Black French                         0-1    70     0/33     7.8    669927  rules
+ 5   White Queen's Gambit Declined        1-0    41     0/19     7.3    290863  rules
+ 6   Black King's Indian                  0-1    56     4/26     6.8    353650  rules
+ 7   White English Opening                1-0    51     0/25     7.4    435270  rules
+ 8   Black Réti Opening                   0-1    98     0/48     8.1   1136487  rules
+ 9   White Petrov Defense                 1-0    77     1/37     8.0    693740  rules
+10   Black Slav Defense                   0-1    66     0/31     7.6    562123  rules
+11   White Ruy Lopez                      1-0    85     2/40     7.8    903948  rules
+12   Black Open Sicilian                  0-1    90     7/43     8.5    818183  rules
+13   White Caro-Kann                      1-0    85     2/41     9.3    866827  rules
+14   Black French                         0-1    58     0/27     7.5    544232  rules
+15   White Queen's Gambit Declined        1-0    59     0/28     7.3    486188  rules
+16   Black King's Indian                  0-1    86     4/41     8.0    729378  rules
+17   White English Opening                1-0    75     0/37     7.9    741981  rules
+18   Black Réti Opening                   0-1    74     0/36     7.6    749200  rules
+19   White Petrov Defense                 1-0    89     1/43     7.5    816131  rules
+20   Black Slav Defense                   0-1    78     0/37     8.1    592183  rules
+
+Fischer move sources across the match: {'book': 30, 'search': 664, 'search+style': 19}
+Book moves: 30/713 (4% of Fischer's moves came straight from his real games)
+
+Sample book citations (real games the bot quoted during the match):
+  Game  1 (Ruy Lopez): Fischer–Fuller, Bay City 1963
+  Game  2 (Open Sicilian): Spassky–Fischer, World Championship 1972, Game 7
+  Game  3 (Caro-Kann): Fischer–Steinmeyer, U.S. Championship 1963 (My 60 Memorable Games, #49)
+  Game  6 (King's Indian): Botvinnik–Fischer, Varna Olympiad 1962 (My 60 Memorable Games, #39)
+  Game  9 (Petrov Defense): Fischer–Petrosian, Candidates final 1971
+  Game 11 (Ruy Lopez): Fischer–Fuller, Bay City 1963
+  Game 12 (Open Sicilian): Spassky–Fischer, World Championship 1972, Game 7
+  Game 13 (Caro-Kann): Fischer–Steinmeyer, U.S. Championship 1963 (My 60 Memorable Games, #49)
+  Game 16 (King's Indian): Botvinnik–Fischer, Varna Olympiad 1962 (My 60 Memorable Games, #39)
+  Game 19 (Petrov Defense): Fischer–German, Stockholm Interzonal 1962
+
+Analysis (no engine bug):
+- The 20-0 sweep is a genuine strength gap, not a malfunction. FischerBot's pure-python PVS
+  reaches depth 8-12 (TT + null-move + LMR + quiescence) within its 1.3s budget; our Gen-6
+  bot reaches depth 4-5 in 1.5s. Deeper search converts every advantage into a mate.
+- Fischer's book (his own 731 games, incl. the actual 1972 match corpus) + style model give
+  consistent opening quality; the trained bot's aggressive Gen-6 weights (gambit_aggression
+  1.8) repeatedly walk into prepared refutations.
+- Not a single draw: Fischer converts all winning positions; the trained bot never reached a
+  holdable position. Honest benchmark of the gap between depth 4-5 and depth 8-12 search.
+- Match integrity checks: 20 PGNs re-parsed; each final position replays to its header result;
+  JSONL round-trip OK; games 3/13 replayed with a fixed Caro-Kann seed (d7d5) after an illegal-seed
+  crash in the first pass.
+
+Verdict: FT#13 exhibition — Fischer 1972 wins 20-0 (all checkmates, clinched at game 11).
+No engine bug. This is the strength benchmark to beat. Full games: analysis/ft13_championship_match.pgn

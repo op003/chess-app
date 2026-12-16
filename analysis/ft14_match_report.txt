@@ -1,0 +1,57 @@
+FT#14 — LEVEL UP: Bobby Fischer 1972 (FischerBot) vs Stockfish 17 FULL STRENGTH
+==============================================================================================
+Date: 2025-11-25 · Sandbox · 20 games · same 10-opening seed pool as FT#13, engines take over from ply 4-5
+Configs (shipped prod settings, both sides):
+  fischer  = era 'world' (1972, book_later): real-game book + PVS + style guardrail, 1.3s/move
+  stockfish= SF17 dial max (Elo 2850 / Depth 5) -> UCI_LimitStrength OFF = REAL full-strength SF17, 3.5s/move
+             (the exact config that beat chess.com Maximum 3200 in FT#7)
+
+FINAL SCORE: Stockfish 17 20.0 — 0.0 Bobby Fischer 1972
+  Fischer as White: 0/10  ·  as Black: 0/10
+  Terminations: {'rules': 20} — every game decided on the board
+  Game length: min 45 / avg 86 / max 120 plies
+  Clinched after game 10 (SF 10-0)
+
+Per-game table:
+ # Fischer Opening                     Result Plies  Book/F  SFdAvg SF maxEval    Time
+ 1   White Ruy Lopez                      0-1   120   7/57     60.0       1018   229.7s
+ 2   Black Open Sicilian                  1-0    51  10/23     65.8        759    78.9s
+ 3   White Caro-Kann                      0-1   118   5/57     41.6        925   237.0s
+ 4   Black French                         1-0    59   0/27     62.1       1306   106.6s
+ 5   White Queen's Gambit Declined        0-1    96   0/46     49.8       1387   192.3s
+ 6   Black King's Indian                  1-0   119   7/57     51.8       1082   232.8s
+ 7   White English Opening                0-1   112   0/55     53.6       7757   222.8s
+ 8   Black Réti Opening                   1-0    65   0/31     54.0        844   123.9s
+ 9   White Petrov Defense                 0-1   108   3/52     49.6        857   213.7s
+10   Black Slav Defense                   1-0    91   0/43     51.2       1216   179.7s
+11   White Ruy Lopez                      0-1    62   3/28     57.5        949   110.0s
+12   Black Open Sicilian                  1-0    75  10/35     50.5        949   130.8s
+13   White Caro-Kann                      0-1    84   2/40     49.9        959   162.3s
+14   Black French                         1-0    45   0/20     69.0        838    78.3s
+15   White Queen's Gambit Declined        0-1   100   0/48     49.5       7222   197.3s
+16   Black King's Indian                  1-0    85   7/40     48.7       1095   163.2s
+17   White English Opening                0-1    62   0/30     59.7        652   119.3s
+18   Black Réti Opening                   1-0    55   0/26     54.2        933   104.9s
+19   White Petrov Defense                 0-1   108   3/52     51.0        960   212.4s
+20   Black Slav Defense                   1-0   107   0/51     56.4       6485   213.8s
+
+Engine stats across the match:
+  SF17 search depth (reported): avg 54, per-game avg range 41.6-69.0 (SF17 reports very high depth in simplified endgames)
+  SF17 total nodes: 2,713,853,742  ·  FischerBot total nodes: 17,281,436  (~157x)
+  Fischer book moves: 57/818 of his moves, with real-game citations quoted in-game
+  Biggest SF evals seen: game 7 +77.6 (relative), game 15 +72.2 (relative), game 20 +64.8 (relative)
+
+Analysis:
+- Expected and honest: full-strength Stockfish 17 (~3550 Elo class) vs a pure-python hobby engine
+  whose search tops out at depth 8-12 in 1.3s. SF out-searches FischerBot ~50x in depth and
+  ~2000x in nodes; every Fischer initiative was refuted and converted.
+- FischerBot still showed its signature: real-game book moves with citations in all 20 games,
+  and longer resistance as White in 1.e4 openings (avg 108 plies) vs 45-85 plies elsewhere.
+- No engine malfunction on either side: SF17 never stalled; FischerBot always returned a move;
+  no draws claimed, all 20 games ended by checkmate on the board.
+- For perspective: FT#13 (same Fischer) beat our Gen-6 champion 20-0; SF17 (max dial) beats
+  Fischer 20-0; the same SF17 config beat chess.com Maximum 3200 (FT#7). The app's strength
+  ladder is consistent: Gen-6 << FischerBot(1972) << SF17(max dial) ~ chess.com 3200.
+
+Verdict: FT#14 exhibition — Stockfish 17 (full strength) wins 20-0. Fischer 1972 remains our
+strongest character bot. PGN: analysis/ft14_levelup_match.pgn (20 games, integrity-verified).

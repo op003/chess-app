@@ -35,12 +35,12 @@ class TestAlienGambit(unittest.TestCase):
         self.assertEqual(continuation, "g5f7")
 
     def test_alien_gambit_personality_exists(self):
-        self.assertIn("alien_gambit", BOT_PERSONALITIES)
-        personality = BOT_PERSONALITIES["alien_gambit"]
-        self.assertEqual(personality["preferred_gambits"][0], "alien_gambit")
-        # Brilliant-focused: extreme aggression + low own-king-safety concern
-        self.assertGreater(personality["weights"].gambit_aggression, 2.5)
-        self.assertLess(personality["weights"].king_safety_weight, 10.0)
+        # v1.16: the alien_gambit PERSONALITY was retired with the old roster;
+        # the gambit itself remains in the opening book
+        from app.engine.openings import GAMBITS
+        self.assertIn("alien_gambit", GAMBITS)
+        self.assertEqual(GAMBITS["alien_gambit"]["id"], "alien_gambit")
+        self.assertIn("moves", GAMBITS["alien_gambit"])
 
     def test_alien_bot_plays_legal_moves(self):
         bot = ChessBot("alien_gambit")
@@ -92,8 +92,8 @@ class TestArenaModule(unittest.TestCase):
         seed_ids = [s["id"] for s in seeds]
         self.assertIn("alien_gambit", seed_ids)
         self.assertGreaterEqual(len(seeds), 6)
-        # Every personality participates
-        self.assertGreaterEqual(len(arena.BOT_PERSONALITIES), 6)
+        # v1.16: roster is the final four — trained / carlsen / stockfish / maia3
+        self.assertEqual(len(arena.BOT_PERSONALITIES), 4)
         stats = arena.new_stats()
         self.assertEqual(set(stats.keys()), set(arena.BOT_PERSONALITIES.keys()))
 
@@ -101,14 +101,14 @@ class TestArenaModule(unittest.TestCase):
         import arena
         stats = arena.new_stats()
         record = {
-            "white": "tal", "black": "morphy", "plies": 40,
+            "white": "trained", "black": "carlsen", "plies": 40,
             "result": "1-0", "reason": "checkmate", "white_score": 1.0,
         }
         arena.apply_result(stats, record)
-        self.assertEqual(stats["tal"]["wins"], 1)
-        self.assertEqual(stats["morphy"]["losses"], 1)
-        self.assertGreater(stats["tal"]["elo"], 1500)
-        self.assertLess(stats["morphy"]["elo"], 1500)
+        self.assertEqual(stats["trained"]["wins"], 1)
+        self.assertEqual(stats["carlsen"]["losses"], 1)
+        self.assertGreater(stats["trained"]["elo"], 1500)
+        self.assertLess(stats["carlsen"]["elo"], 1500)
 
 
 class TestPerPersonalityWeights(unittest.TestCase):
@@ -136,16 +136,16 @@ class TestPerPersonalityWeights(unittest.TestCase):
         from app.server import get_personalities
         result = get_personalities()
         ids = [p["id"] for p in result["personalities"]]
-        # v1.11: roster = championship top-3 + Carlsen + Maia-3 + Stockfish
+        # v1.16: roster = the final four (baseline bots retired)
         self.assertIn("trained", ids)
-        self.assertIn("kasparov", ids)
-        self.assertIn("morphy", ids)
         self.assertIn("carlsen", ids)
         self.assertIn("maia3", ids)
         self.assertIn("stockfish", ids)
         self.assertNotIn("alien_gambit", ids)
         self.assertNotIn("tal", ids)
         self.assertNotIn("rosen_trap", ids)
+        self.assertNotIn("morphy", ids)
+        self.assertNotIn("kasparov", ids)
         for p in result["personalities"]:
             self.assertIn("has_trained_weights", p)
 

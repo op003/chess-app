@@ -107,12 +107,39 @@ BOT_PERSONALITIES: Dict[str, Dict[str, Any]] = {
             pawn_structure_weight=-16.0,
             gambit_aggression=1.0
         )
+    },
+    "fischer": {
+        "id": "fischer",
+        "name": "Bobby Fischer (All-Time Great)",
+        "avatar": "\u265e",
+        "description": "Vendored FischerBot (MIT): openings from 731 of his real games with citations to the exact game, then its own engine, then a style model trained on his decisions that never overrides tactics. Era dial: age 13 (1956) to World Champion (1972).",
+        "preferred_gambits": [],
+        "default_depth": 4,
+        "weights": EvalWeights(
+            name="Bobby Fischer",
+            pawn_val=100.0,
+            knight_val=320.0,
+            bishop_val=330.0,
+            rook_val=500.0,
+            queen_val=900.0,
+            pst_weight=1.0,
+            mobility_weight=10.0,
+            center_control_weight=18.0,
+            king_attack_weight=14.0,
+            king_safety_weight=26.0,
+            development_weight=20.0,
+            open_file_weight=16.0,
+            bishop_pair_weight=40.0,
+            passed_pawn_weight=32.0,
+            pawn_structure_weight=-16.0,
+            gambit_aggression=1.0
+        )
     }
 }
 
 
 class ChessBot:
-    def __init__(self, personality_id: str = "tal", custom_weights: Optional[EvalWeights] = None):
+    def __init__(self, personality_id: str = "trained", custom_weights: Optional[EvalWeights] = None):
         self.personality_id = personality_id
         personality = BOT_PERSONALITIES.get(personality_id) or next(iter(BOT_PERSONALITIES.values()))
         self.personality = personality
@@ -161,7 +188,8 @@ class ChessBot:
         max_time: float = 1.0,
         move_history: Optional[List[str]] = None,
         maia_elo: Optional[float] = None,
-        sf_elo: Optional[float] = None
+        sf_elo: Optional[float] = None,
+        fischer_era: Optional[str] = None
     ) -> Tuple[Optional[chess.Move], Dict[str, Any]]:
         """
         Chooses the best move for the bot:
@@ -185,6 +213,12 @@ class ChessBot:
                 maia_move, maia_info = choose_maia_move(board, elo=maia_elo)
                 if maia_move is not None:
                     return maia_move, maia_info
+        if self.personality_id == "fischer" and fischer_era is not None:
+            from .fischer_bot import fischer_available, choose_fischer_move
+            if fischer_available():
+                fischer_move, fischer_info = choose_fischer_move(board, era=fischer_era)
+                if fischer_move is not None:
+                    return fischer_move, fischer_info
         if self.personality_id == "stockfish" and sf_elo is not None:
             from .sf_bot import available as sf_available, choose_sf_move
             if sf_available():

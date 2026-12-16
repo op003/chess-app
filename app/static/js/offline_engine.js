@@ -230,6 +230,13 @@ const FALLBACK_PERSONALITIES = [
         weights: { ...DEFAULT_WEIGHTS, name: "Stockfish 17", pawn_val: 100, knight_val: 320, bishop_val: 330, rook_val: 500, queen_val: 900, mobility_weight: 10, center_control_weight: 18, king_attack_weight: 14, king_safety_weight: 26, development_weight: 20, open_file_weight: 16, bishop_pair_weight: 40, passed_pawn_weight: 32, pawn_structure_weight: -16, gambit_aggression: 1.0 }
     },
     {
+        id: "fischer", name: "Bobby Fischer (All-Time Great)", avatar: "\u265e",
+        description: "Offline fallback: built-in search with Fischer-flavoured weights. The full book-and-style FischerBot runs on the server (731 real games, MIT-vendored).",
+        preferred_gambits: [],
+        default_depth: 4,
+        weights: { ...DEFAULT_WEIGHTS, name: "Bobby Fischer", pawn_val: 100, knight_val: 320, bishop_val: 330, rook_val: 500, queen_val: 900, mobility_weight: 11, center_control_weight: 18, king_attack_weight: 16, king_safety_weight: 24, development_weight: 20, open_file_weight: 18, bishop_pair_weight: 40, passed_pawn_weight: 34, pawn_structure_weight: -16, gambit_aggression: 1.2 }
+    },
+    {
         id: "carlsen", name: "Magnus Carlsen (Style Clone)", avatar: "🐐",
         description: "Style clone from 11,013 real Lichess games: universal openings, fast kingside castling, and relentless endgame grinding — wins even from worse positions.",
         preferred_gambits: [],

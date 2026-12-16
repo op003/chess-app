@@ -25,6 +25,7 @@
 | `ui-ux-pro-max.md` | [nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) | MIT | Design intelligence ค้นได้: 80 styles / 194 palettes / 74 font pairings / 141 UX rules / 23 stacks — **เครื่องมือค้นขนมาเก็บแล้วที่ `ui-ux-pro-max/` รันได้ทันที** |
 | `awesome-llm-apps.md` | [Shubhamsaboo/awesome-llm-apps](https://github.com/Shubhamsaboo/awesome-llm-apps) | Apache-2.0 | แผนที่ LLM app patterns ~90 ตัว (RAG/MCP/orchestrator/voice) + Skill Quality Bar — **drop-in skills 8 ตัวขนมาแล้วที่ `agent_skills/`** |
 | `fischer-core.md` | [NSStudent/fischer-core](https://github.com/NSStudent/fischer-core) | MIT | ไลบรารีหมากรุก Swift ครบสุด: สเปก **NAG มาตรฐาน, grammar คอมเมนต์ PGN (arrow/eval/clock), อัลกอริทึมเดาตาเดินจากกระดาน 2 สถานะ** — ยืมสเปก ไม่ vendor (sandbox ไม่มี Swift) |
+| `fischerbot.md` | [zoniin/FischerBot](https://github.com/zoniin/FischerBot) | MIT | บอทสไตล์ Bobby Fischer: book จากเกมจริง 731 เกมพร้อม citation + PVS engine + style model ที่ไม่ทับ tactic — **vendor เป็นบอทที่ 5 แล้วที่ `app/engine/fischerbot/` (v1.17)** |
 | `SKILL_TEMPLATE.md` | — | — | แม่แบบเขียน entry ใหม่ (ดัดแปลงจาก format SKILL.md ของ superpowers) |
 
 ## สิ่งที่เคยชำแหละแต่อยู่ที่อื่น

@@ -33,6 +33,7 @@ check(ids.includes('trained'), 'roster includes the champion (Custom Trained)');
 check(ids.includes('carlsen'), 'roster includes the Carlsen style clone');
 check(ids.includes('maia3'), 'roster includes the Maia-3 human-like bot');
 check(ids.includes('stockfish'), 'roster includes the Stockfish 17 engine bot');
+check(ids.includes('fischer'), 'roster includes the Bobby Fischer bot (v1.17)');
 const fallbackWeights = { weights: engine.getPersonalityWeights('retired_unknown_bot') };
 check(fallbackWeights.weights && typeof fallbackWeights.weights.gambit_aggression === 'number',
     'unknown personality id falls back to default weights (retired-safe)');

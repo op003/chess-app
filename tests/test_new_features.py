@@ -92,8 +92,8 @@ class TestArenaModule(unittest.TestCase):
         seed_ids = [s["id"] for s in seeds]
         self.assertIn("alien_gambit", seed_ids)
         self.assertGreaterEqual(len(seeds), 6)
-        # v1.16: roster is the final four — trained / carlsen / stockfish / maia3
-        self.assertEqual(len(arena.BOT_PERSONALITIES), 4)
+        # v1.17: roster is the final four + Bobby Fischer
+        self.assertEqual(len(arena.BOT_PERSONALITIES), 5)
         stats = arena.new_stats()
         self.assertEqual(set(stats.keys()), set(arena.BOT_PERSONALITIES.keys()))
 

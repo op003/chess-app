@@ -81,6 +81,8 @@ class MoveRequest(BaseModel):
     custom_weights: Optional[Dict[str, Any]] = None
     # v1.10: Maia-3 Elo conditioning (500-2600, default 1000 — chess.com target band)
     elo: Optional[float] = None
+    # v1.17: Bobby Fischer era dial (prodigy | grandmaster | champion | world)
+    era: Optional[str] = None
 
 
 class EvalRequest(BaseModel):
@@ -125,7 +127,7 @@ def get_single_gambit(gambit_id: str):
 # ranked all six styles 1-6. Bottom-3 (rosen_trap, tal, alien_gambit) are retired from
 # the website roster; they stay in BOT_PERSONALITIES for training gates and arena runs.
 # v1.11: + Stockfish 17 (real UCI engine, GPL, separate process) = 6 bots.
-WEBSITE_ROSTER = ("trained", "carlsen", "maia3", "stockfish")
+WEBSITE_ROSTER = ("trained", "carlsen", "maia3", "stockfish", "fischer")
 
 
 @app.get("/api/health/maia3")
@@ -229,7 +231,8 @@ def request_bot_move(req: MoveRequest):
         max_time=1.5,
         move_history=req.moves,
         maia_elo=((req.elo if req.elo is not None else 1000.0) if req.personality == "maia3" else None),
-        sf_elo=((req.elo if req.elo is not None else 2000.0) if req.personality == "stockfish" else None)
+        sf_elo=((req.elo if req.elo is not None else 2000.0) if req.personality == "stockfish" else None),
+        fischer_era=((req.era or "world") if req.personality == "fischer" else None)
     )
 
     if not best_move or best_move not in board.legal_moves:

@@ -48,7 +48,9 @@ def _load_trained_weights() -> Optional[EvalWeights]:
     return _load_personality_weights("trained")
 
 
-def get_or_create_bot(personality_id: str = "tal") -> ChessBot:
+def get_or_create_bot(personality_id: str = "trained") -> ChessBot:
+    if personality_id not in BOT_PERSONALITIES:
+        personality_id = "trained"  # v1.16: retired ids fall back to the champion
     disk_weights = _load_personality_weights(personality_id)
     if personality_id not in bot_instances:
         bot_instances[personality_id] = ChessBot(personality_id, custom_weights=disk_weights)
@@ -73,7 +75,7 @@ _training_state: Dict[str, Any] = {
 class MoveRequest(BaseModel):
     fen: str
     moves: List[str] = []
-    personality: str = "tal"
+    personality: str = "trained"
     preferred_gambit: Optional[str] = None
     depth: int = 4
     custom_weights: Optional[Dict[str, Any]] = None
@@ -83,7 +85,7 @@ class MoveRequest(BaseModel):
 
 class EvalRequest(BaseModel):
     fen: str
-    personality: str = "tal"
+    personality: str = "trained"
     custom_weights: Optional[Dict[str, Any]] = None
 
 
@@ -94,7 +96,7 @@ class WeightsUpdateRequest(BaseModel):
 class TrainStartRequest(BaseModel):
     generations: int = 3
     depth: int = 2
-    personality: str = "tal"
+    personality: str = "trained"
 
 
 class ReviewRequest(BaseModel):
@@ -123,7 +125,7 @@ def get_single_gambit(gambit_id: str):
 # ranked all six styles 1-6. Bottom-3 (rosen_trap, tal, alien_gambit) are retired from
 # the website roster; they stay in BOT_PERSONALITIES for training gates and arena runs.
 # v1.11: + Stockfish 17 (real UCI engine, GPL, separate process) = 6 bots.
-WEBSITE_ROSTER = ("trained", "kasparov", "morphy", "carlsen", "maia3", "stockfish")
+WEBSITE_ROSTER = ("trained", "carlsen", "maia3", "stockfish")
 
 
 @app.get("/api/health/maia3")

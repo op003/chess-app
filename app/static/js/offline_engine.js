@@ -7,7 +7,7 @@
 
 // Championship roster (v1.8): bottom-3 styles retired from the website UI;
 // weights/book lookups for them remain available internally.
-window.RETIRED_BOTS = ['alien_gambit', 'tal', 'rosen_trap'];
+window.RETIRED_BOTS = ['alien_gambit', 'tal', 'rosen_trap', 'morphy', 'kasparov'];
 
 const FALLBACK_GAMBITS = [
     {
@@ -222,41 +222,6 @@ const DEFAULT_WEIGHTS = {
 };
 
 const FALLBACK_PERSONALITIES = [
-    {
-        id: "tal", name: "Mikhail Tal (The Magician)", avatar: "🧙‍♂️",
-        description: "Hyper-aggressive, sacrifices material for king attacks, open diagonals, and chaotic complications.",
-        preferred_gambits: ["kings_gambit", "danish_gambit", "halloween_gambit", "latvian_gambit"],
-        default_depth: 4,
-        weights: { ...DEFAULT_WEIGHTS, name: "Mikhail Tal", pawn_val: 90, knight_val: 330, bishop_val: 345, rook_val: 490, queen_val: 920, mobility_weight: 14, center_control_weight: 18, king_attack_weight: 38, development_weight: 22, open_file_weight: 20, bishop_pair_weight: 50, gambit_aggression: 2.4 }
-    },
-    {
-        id: "morphy", name: "Paul Morphy (The Romantic)", avatar: "⚔️",
-        description: "Rapid development, open files, classical piece harmony, and relentless central tempo.",
-        preferred_gambits: ["evans_gambit", "kings_gambit", "scotch_gambit"],
-        default_depth: 4,
-        weights: { ...DEFAULT_WEIGHTS, name: "Paul Morphy", pawn_val: 95, knight_val: 320, bishop_val: 335, rook_val: 510, queen_val: 900, mobility_weight: 11, center_control_weight: 22, king_attack_weight: 28, development_weight: 32, open_file_weight: 25, bishop_pair_weight: 45, gambit_aggression: 2.0 }
-    },
-    {
-        id: "kasparov", name: "Garry Kasparov (The Boss)", avatar: "👑",
-        description: "Deep dynamic calculation, crushing central initiative, and suffocating pressure.",
-        preferred_gambits: ["queens_gambit", "evans_gambit", "smith_morra", "benko_gambit"],
-        default_depth: 4,
-        weights: { ...DEFAULT_WEIGHTS, name: "Garry Kasparov", pawn_val: 100, knight_val: 325, bishop_val: 335, rook_val: 505, queen_val: 915, mobility_weight: 10, center_control_weight: 24, king_attack_weight: 26, development_weight: 20, open_file_weight: 18, bishop_pair_weight: 42, gambit_aggression: 1.7 }
-    },
-    {
-        id: "rosen_trap", name: "The Trap Master (Stafford Specialist)", avatar: "🎯",
-        description: "Loves sneaky counter-gambits, poisoned pawns, and sudden checkmating ambushes.",
-        preferred_gambits: ["stafford_gambit", "englund_gambit", "budapest_gambit", "albin_countergambit"],
-        default_depth: 4,
-        weights: { ...DEFAULT_WEIGHTS, name: "Trap Master", pawn_val: 85, knight_val: 330, bishop_val: 340, rook_val: 495, queen_val: 930, mobility_weight: 15, center_control_weight: 16, king_attack_weight: 35, development_weight: 24, open_file_weight: 18, bishop_pair_weight: 45, gambit_aggression: 2.2 }
-    },
-    {
-        id: "alien_gambit", name: "Alien Gambit (The Invader)", avatar: "👽",
-        description: "Obsessed with brilliant knight sacrifices like the Alien Gambit Nxf7!! — hunts the enemy king with stunning, engine-approved sacrifices.",
-        preferred_gambits: ["alien_gambit", "halloween_gambit", "danish_gambit"],
-        default_depth: 4,
-        weights: { ...DEFAULT_WEIGHTS, name: "Alien Gambit", pawn_val: 78, knight_val: 330, bishop_val: 340, rook_val: 480, queen_val: 940, mobility_weight: 16, center_control_weight: 18, king_attack_weight: 44, king_safety_weight: 5, development_weight: 26, open_file_weight: 20, bishop_pair_weight: 40, gambit_aggression: 3.0 }
-    },
     {
         id: "stockfish", name: "Stockfish 17 (Engine)", avatar: "♞",
         description: "The world's strongest open-source engine (GPL, separate UCI process). Elo-dial 1320-2850 — server-side only; the offline fallback uses the built-in search.",

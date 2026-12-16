@@ -26,16 +26,16 @@ check(typeof engine === 'object' && engine !== null, 'window.offlineEngine exist
 // --- personalities (roster = championship top-3; bottom-3 retired from the UI) ---
 const personalities = engine.getPersonalities();
 const ids = personalities.map(p => p.id);
-check(!ids.includes('alien_gambit') && !ids.includes('tal') && !ids.includes('rosen_trap'),
+check(!ids.includes('alien_gambit') && !ids.includes('tal') && !ids.includes('rosen_trap')
+    && !ids.includes('morphy') && !ids.includes('kasparov'),
     `retired bots hidden from roster (got: ${ids.join(', ')})`);
-check(ids.includes('trained') && ids.includes('kasparov') && ids.includes('morphy'),
-    'roster includes the championship top-3');
+check(ids.includes('trained'), 'roster includes the champion (Custom Trained)');
 check(ids.includes('carlsen'), 'roster includes the Carlsen style clone');
 check(ids.includes('maia3'), 'roster includes the Maia-3 human-like bot');
 check(ids.includes('stockfish'), 'roster includes the Stockfish 17 engine bot');
-const alien = { weights: engine.getPersonalityWeights('alien_gambit') };
-check(alien.weights.gambit_aggression === 3.0, 'alien personality keeps its 300% aggression (internal)');
-check(alien.weights.king_safety_weight === 5.0, 'alien weights include the king_safety term (internal)');
+const fallbackWeights = { weights: engine.getPersonalityWeights('retired_unknown_bot') };
+check(fallbackWeights.weights && typeof fallbackWeights.weights.gambit_aggression === 'number',
+    'unknown personality id falls back to default weights (retired-safe)');
 
 // --- gambits ---
 const gambits = engine.getGambits();
@@ -46,7 +46,7 @@ check(alienBook && alienBook.uci === 'g5f7', `book continuation after 5...h6 is 
 
 // --- chooseMove: legal move from the start position ---
 const t0 = Date.now();
-const res = engine.chooseMove('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', [], 'alien_gambit', 'alien_gambit', 2);
+const res = engine.chooseMove('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', [], 'trained', 'alien_gambit', 2);
 check(res && res.move && /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(res.move), `chooseMove returns UCI move (${res && res.move}, ${Date.now() - t0}ms)`);
 check(typeof res.comment === 'string' && res.comment.length > 0, 'chooseMove includes commentary');
 
@@ -55,11 +55,11 @@ check(typeof res.comment === 'string' && res.comment.length > 0, 'chooseMove inc
 const resSac = engine.chooseMove(
     'rnbqkb1r/ppp2ppp/2p4p/6N1/3P4/8/PPPP1PPP/R1BQKB1R w KQkq - 0 6',
     ['e2e4', 'c7c6', 'd2d4', 'd7d5', 'b1c3', 'd5e4', 'c3e4', 'g8f6', 'e4g5', 'h7h6'],
-    'alien_gambit', 'alien_gambit', 2);
+    'trained', 'alien_gambit', 2);
 check(resSac && resSac.move === 'g5f7', `alien bot plays the brilliant Nxf7! in the book line (got ${resSac && resSac.move})`);
 
 // --- evaluatePosition ---
-const ev = engine.evaluatePosition('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', 'tal');
+const ev = engine.evaluatePosition('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', 'trained');
 check(typeof ev.eval_cp === 'number', 'evaluatePosition returns numeric eval_cp');
 check(ev.turn === 'white', 'evaluatePosition reports turn');
 

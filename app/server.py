@@ -6,7 +6,7 @@ import json
 import asyncio
 import threading
 from typing import Optional, List, Dict, Any
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException
+from fastapi import FastAPI, WebSocket, WebSocketDisconnect, HTTPException, Request
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
@@ -21,6 +21,21 @@ from app.engine.reviewer import GameReviewer
 app = FastAPI(title="Gambit Master Chess & AI Training Lab")
 
 TRAINED_WEIGHTS_PATH = os.path.join(os.path.dirname(__file__), "..", "weights", "trained_bot.json")
+
+# v1.18: optional admin gate for mutation endpoints (weights write, training start/stop).
+# Set ADMIN_TOKEN in the hosting environment (Railway/Vercel) to require
+#   header  X-Admin-Token: <token>   or   query  ?admin_token=<token>
+# on every call that writes weights or launches training. When the variable is unset the
+# API behaves exactly as before (open) so local/dev deployments keep working.
+ADMIN_TOKEN = os.environ.get("ADMIN_TOKEN")
+
+
+def require_admin(request: Request) -> None:
+    if not ADMIN_TOKEN:
+        return
+    provided = request.headers.get("x-admin-token") or request.query_params.get("admin_token")
+    if provided != ADMIN_TOKEN:
+        raise HTTPException(status_code=403, detail="Admin token required (X-Admin-Token)")
 WEIGHTS_DIR = os.path.join(os.path.dirname(__file__), "..", "weights")
 
 # In-memory bot instances per personality
@@ -326,7 +341,8 @@ def get_trained_weights():
 
 
 @app.post("/api/weights/trained")
-def save_trained_weights(req: WeightsUpdateRequest):
+def save_trained_weights(req: WeightsUpdateRequest, request: Request):
+    require_admin(request)
     try:
         weights = EvalWeights.from_dict(req.weights)
         weights.save(TRAINED_WEIGHTS_PATH)
@@ -384,8 +400,9 @@ async def review_game(req: ReviewRequest):
 # ==================== HTTP & WEBSOCKET TRAINING LAB ====================
 
 @app.post("/api/train/start")
-def start_http_training(req: TrainStartRequest):
+def start_http_training(req: TrainStartRequest, request: Request):
     """Starts evolutionary self-play training in a background thread (HTTP fallback)."""
+    require_admin(request)
     global _active_http_trainer
     generations = min(10, max(1, req.generations))
     depth = min(3, max(1, req.depth))
@@ -456,8 +473,9 @@ def get_http_training_status():
 
 
 @app.post("/api/train/stop")
-def stop_http_training():
+def stop_http_training(request: Request):
     """Stops active background training job."""
+    require_admin(request)
     with _training_lock:
         if _active_http_trainer is not None:
             _active_http_trainer.stop_training()
@@ -474,6 +492,9 @@ async def websocket_training(websocket: WebSocket):
     Streams generations, game results, weight evolutions, and board plies.
     """
     await websocket.accept()
+    if ADMIN_TOKEN and websocket.query_params.get("admin_token") != ADMIN_TOKEN:
+        await websocket.close(code=4403)
+        return
     trainer = BotTrainer(output_path=TRAINED_WEIGHTS_PATH)
 
     try:

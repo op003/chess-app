@@ -7,6 +7,8 @@ import unittest
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
+from fastapi import HTTPException
+
 from app.server import (
     get_all_gambits,
     get_personalities,
@@ -14,6 +16,7 @@ from app.server import (
     evaluate_position,
     get_trained_weights,
     review_game,
+    require_admin,
     MoveRequest,
     EvalRequest,
     ReviewRequest
@@ -79,3 +82,53 @@ class TestServerAPI(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestAdminGate(unittest.TestCase):
+    """v1.18: mutation endpoints are gated when ADMIN_TOKEN is configured."""
+
+    def _request(self, header=None, query=""):
+        from starlette.requests import Request
+        headers = []
+        if header:
+            headers = [(b"x-admin-token", header.encode())]
+        scope = {
+            "type": "http",
+            "method": "POST",
+            "path": "/api/train/start",
+            "headers": headers,
+            "query_string": query.encode(),
+        }
+        return Request(scope)
+
+    def test_open_when_token_unset(self):
+        import app.server as server
+        old = server.ADMIN_TOKEN
+        server.ADMIN_TOKEN = None
+        try:
+            self.assertIsNone(require_admin(self._request()))
+        finally:
+            server.ADMIN_TOKEN = old
+
+    def test_missing_token_rejected(self):
+        import app.server as server
+        old = server.ADMIN_TOKEN
+        server.ADMIN_TOKEN = "s3cret"
+        try:
+            with self.assertRaises(HTTPException) as ctx:
+                require_admin(self._request())
+            self.assertEqual(ctx.exception.status_code, 403)
+        finally:
+            server.ADMIN_TOKEN = old
+
+    def test_wrong_token_rejected_and_right_token_accepted(self):
+        import app.server as server
+        old = server.ADMIN_TOKEN
+        server.ADMIN_TOKEN = "s3cret"
+        try:
+            with self.assertRaises(HTTPException):
+                require_admin(self._request(header="nope"))
+            self.assertIsNone(require_admin(self._request(header="s3cret")))
+            self.assertIsNone(require_admin(self._request(query="admin_token=s3cret")))
+        finally:
+            server.ADMIN_TOKEN = old

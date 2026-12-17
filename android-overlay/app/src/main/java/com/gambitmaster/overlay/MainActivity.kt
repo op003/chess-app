@@ -184,13 +184,60 @@ private fun Dashboard(
     var message by remember { mutableStateOf("กำลังโหลดรายชื่อ AI") }
     var error by remember { mutableStateOf<String?>(null) }
     var calibrationOpen by remember { mutableStateOf(false) }
-    var calibrationSaved by remember { mutableStateOf<String?>(null) }
+    var continuousAnalysis by remember { mutableStateOf(false) }
+    var continuousStatus by remember { mutableStateOf("โหมดต่อเนื่องปิดอยู่") }
     val eras = listOf("prodigy", "grandmaster", "champion", "world")
     var eraIdx by remember { mutableStateOf(3) } // world 1972 default
+    val latestPlacement by rememberUpdatedState(recognizedPlacement)
+    val latestFen by rememberUpdatedState(fen)
+    val latestBot by rememberUpdatedState(selected)
+    val latestEra by rememberUpdatedState(if (selected == "fischer") eras[eraIdx] else null)
+    val latestOnRecognize by rememberUpdatedState(onRecognize)
+    val latestOnOverlay by rememberUpdatedState(onOverlay)
+    var calibrationSaved by remember { mutableStateOf<String?>(null) }
     val fenError = remember(fen) { FenValidator.validate(fen) }
 
     LaunchedEffect(recognizedPlacement) {
         recognizedPlacement?.let { fen = "$it w - - 0 1" }
+    }
+
+    LaunchedEffect(continuousAnalysis) {
+        if (!continuousAnalysis) return@LaunchedEffect
+        var previousPlacement: String? = null
+        var unchangedPasses = 0
+        continuousStatus = "กำลังวิเคราะห์ต่อเนื่อง ทุกประมาณ 2 วินาที"
+        while (continuousAnalysis) {
+            latestOnRecognize()
+            kotlinx.coroutines.delay(1_400)
+            val placement = latestPlacement
+            if (placement.isNullOrBlank()) {
+                continuousStatus = "ยังอ่านกระดานไม่ได้ — ตรวจภาพ/เทมเพลต/กรอบกระดาน"
+            } else if (placement == previousPlacement) {
+                unchangedPasses++
+                continuousStatus = "ตำแหน่งไม่เปลี่ยน ($unchangedPasses/2)"
+                if (unchangedPasses >= 2) {
+                    continuousAnalysis = false
+                    continuousStatus = "หยุดอัตโนมัติ: กระดานไม่เปลี่ยน 2 รอบ"
+                    break
+                }
+            } else {
+                unchangedPasses = 0
+                previousPlacement = placement
+                val fields = latestFen.trim().split(Regex("\\s+"))
+                if (fields.size == 6) {
+                    val nextFen = (listOf(placement) + fields.drop(1)).joinToString(" ")
+                    if (FenValidator.validate(nextFen) == null) {
+                        continuousStatus = "พบตำแหน่งใหม่ — ส่งให้ AI วิเคราะห์"
+                        latestOnOverlay(latestBot, nextFen, latestEra)
+                    } else {
+                        continuousStatus = "FEN ที่อ่านได้ไม่ผ่านการตรวจ: ${FenValidator.validate(nextFen)}"
+                    }
+                } else {
+                    continuousStatus = "กรุณากรอก FEN 6 ช่องและยืนยันตาเดิน/สิทธิ์เข้าป้อมก่อน"
+                }
+            }
+            kotlinx.coroutines.delay(600)
+        }
     }
 
     LaunchedEffect(Unit) {
@@ -311,6 +358,16 @@ private fun Dashboard(
         cropVerificationMessage?.let { Text(it) }
         calibrationSaved?.let { Text("บันทึกกรอบแล้ว: $it") }
 
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(
+                onClick = { continuousAnalysis = true },
+                enabled = templatesReady && calibrationSaved != null && !continuousAnalysis && fenError == null
+            ) { Text("เริ่มวิเคราะห์ต่อเนื่อง") }
+            OutlinedButton(onClick = { continuousAnalysis = false; continuousStatus = "หยุดโดยผู้ใช้" }, enabled = continuousAnalysis) {
+                Text("หยุด")
+            }
+        }
+        Text(continuousStatus, style = MaterialTheme.typography.bodySmall)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = onTeachTemplates, enabled = !templatesReady) {
                 Text(if (templatesReady) "เทมเพลตพร้อม ✓" else "สร้างเทมเพลต (ตำแหน่งเริ่มต้น)")

@@ -1,0 +1,48 @@
+[Event "FT#15 baseline - Fischer champion vs Maia-3 1000"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Bobby Fischer (champion 1963)"]
+[Black "Maia-3 (Elo 1000)"]
+[Result "1-0"]
+[Opening "Queen's Gambit Declined"]
+[Termination "rules"]
+
+1. d4 d5 2. c4 e6 3. cxd5 f6 4. dxe6 c5 5. d5 Bd6 6. e4 b6 7. Nd2 Bf8 8. Qa4+ Qd7 9. exd7+ Ke7 10. dxc8=Q Na6 11. Qcd7# 1-0
+
+[Event "FT#15 baseline - Fischer champion vs Maia-3 1000"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Maia-3 (Elo 1000)"]
+[Black "Bobby Fischer (champion 1963)"]
+[Result "0-1"]
+[Opening "King's Indian"]
+[Termination "rules"]
+
+1. d4 Nf6 2. c4 g6 3. Nc3 Bg7 4. Nf3 O-O 5. Bh6 Bxh6 6. e3 d6 7. Qb3 Nc6 8. c5 dxc5 9. Rd1 cxd4 10. exd4 Bg4 11. d5 Bxf3 12. Rd3 Ne5 13. Rd4 c5 14. Rh4 Bg5 15. d6 Qxd6 16. Nb5 Qd2# 0-1
+
+[Event "FT#15 baseline - Fischer champion vs Maia-3 1000"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Bobby Fischer (champion 1963)"]
+[Black "Maia-3 (Elo 1000)"]
+[Result "1-0"]
+[Opening "English Opening"]
+[Termination "rules"]
+
+1. c4 e5 2. Nf3 Nf6 3. Nxe5 g5 4. d4 Ke7 5. Bxg5 Ke6 6. Nc3 Qe8 7. Qd3 Bb4 8. Qh3+ Ke7 9. Qh6 b6 10. Qxf6+ Kf8 11. Qxh8# 1-0
+
+[Event "FT#15 baseline - Fischer champion vs Maia-3 1000"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Maia-3 (Elo 1000)"]
+[Black "Bobby Fischer (champion 1963)"]
+[Result "0-1"]
+[Opening "Réti Opening"]
+[Termination "rules"]
+
+1. Nf3 d5 2. g3 Nc6 3. Bg2 e5 4. Nc3 e4 5. Ng5 Qxg5 6. d3 Qd8 7. dxe4 d4 8. Nb5 a6 9. Na3 Nf6 10. Bf4 Bc5 11. Nc4 O-O 12. e5 Nd5 13. Qd3 Ncb4 14. Qe4 Nxf4 15. gxf4 Be6 16. O-O-O Bxc4 17. c3 Bd5 18. Qb1 Nxa2+ 19. Kd2 Bxg2 20. Qxa2 Bxh1 21. Rxh1 dxc3+ 22. Kxc3 Qd4+ 23. Kc2 Qe4+ 24. Kc3 Bb4+ 25. Kb3 Qd5+ 26. Kxb4 Qxa2 27. Kc5 Qa5+ 28. Kd4 Qb6+ 29. Ke4 Qc6+ 30. Kf5 Qg6# 0-1
+

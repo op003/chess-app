@@ -1,0 +1,30 @@
+FT#15 BASELINE (pre-evidence): Fischer champion era (1963) vs Maia-3 @ Elo 1000
+========================================================================================
+Purpose: the user (self-rated ~1000 Elo, White) reports BEATING Bobby 'champion-league form'.
+Before accepting the result into the FT ledger, this baseline quantifies what an 'ordinary
+1000-rated player' (Maia-3 conditioned at Elo 1000 — the best proxy we have) does against
+the exact same bot (server path: choose_fischer_move era='champion').
+
+RESULT: Fischer 8.0 - 0.0 Maia-1000  (4 games each color)
+  Game 1: Fischer White 1-0 — 43 plies (22 moves) rules · Ruy Lopez · 19.8s
+  Game 2: Fischer Black 0-1 — 52 plies (27 moves) rules · Open Sicilian · 17.7s
+  Game 3: Fischer White 1-0 — 19 plies (10 moves) rules · Caro-Kann · 5.3s
+  Game 4: Fischer Black 0-1 — 64 plies (33 moves) rules · French · 32.2s
+  Game 5: Fischer White 1-0 — 21 plies (11 moves) rules · Queen's Gambit Declined · 9.0s
+  Game 6: Fischer Black 0-1 — 32 plies (17 moves) rules · King's Indian · 12.5s
+  Game 7: Fischer White 1-0 — 21 plies (11 moves) rules · English Opening · 8.9s
+  Game 8: Fischer Black 0-1 — 60 plies (31 moves) rules · Réti Opening · 31.7s
+
+Game length: min 19 / avg 39 / max 64 plies — Maia-1000 never survived past move 32.
+Shortest mate: 19 plies = mate in 9 moves (Caro-Kann, game 3).
+
+Implications / hypotheses for the user's reported win (ranked):
+  H1 server→offline fallback: if /api/bot/move failed that session, the UI SILENTLY switches to
+     the offline JS 'Bobby' (Fischer-flavoured weights on our depth-4 JS engine — NO book, NO
+     PVS, NO style). That bot is far weaker and beatable by a careful 1000-rated human.
+     Detectable: bot speech line ends with '⚡ offline' (v1.17 UI).
+  H2 engine assist: using the live eval bar / best-move hints / Game Review while playing.
+  H3 genuine single-game upset: now looks very unlikely but not impossible (variance).
+  Pending: the actual game record (PGN/move list) → ply-by-ply root-cause before the FT#15 row.
+
+Data: ft15_base_A.pgn/.jsonl + ft15_base_B.pgn/.jsonl (8 games).

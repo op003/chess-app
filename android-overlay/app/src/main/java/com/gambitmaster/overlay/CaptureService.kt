@@ -99,6 +99,14 @@ class CaptureService : Service() {
             }
         }, null)
 
+        // Android 14+ requires a callback to be registered before createVirtualDisplay().
+        projection?.registerCallback(object : MediaProjection.Callback() {
+            override fun onStop() {
+                stopCapture()
+                stopSelf()
+            }
+        }, null)
+
         virtualDisplay = projection?.createVirtualDisplay(
             "GambitMasterScreenCapture",
             width,
@@ -109,13 +117,6 @@ class CaptureService : Service() {
             null,
             null
         )
-
-        projection?.registerCallback(object : MediaProjection.Callback() {
-            override fun onStop() {
-                stopCapture()
-                stopSelf()
-            }
-        }, null)
     }
 
     private fun createNotificationChannel() {

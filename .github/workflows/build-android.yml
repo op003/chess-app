@@ -1,0 +1,79 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "android-overlay/**"
+      - ".github/workflows/build-android.yml"
+  pull_request:
+    paths:
+      - "android-overlay/**"
+      - ".github/workflows/build-android.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Accept Android SDK licenses
+        run: |
+          set -e
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+
+      - name: Ensure Android SDK 35 components
+        run: |
+          set -e
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "platforms;android-35" "build-tools;35.0.0" "platform-tools" >/dev/null || true
+
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Build debug APK
+        run: gradle -p android-overlay :app:assembleDebug --no-daemon --stacktrace
+
+      - name: Collect APK
+        run: |
+          mkdir -p out
+          cp android-overlay/app/build/outputs/apk/debug/app-debug.apk \
+             out/GambitMasterOverlay-v0.2.0-debug.apk
+          ls -la out/
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: gambit-master-overlay-apk
+          path: out/*.apk
+          if-no-files-found: error
+
+      - name: Attach APK to rolling pre-release (main only)
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-latest
+          name: "Android build (latest)"
+          prerelease: true
+          files: out/*.apk
+          body: |
+            Rolling debug APK built automatically from `main`.
+
+            **ติดตั้งบนมือถือ:** โหลดไฟล์ APK → เปิดไฟล์ → อนุญาต "ติดตั้งจากแหล่งที่ไม่รู้จัก" → เปิดแอป Gambit Master Overlay
+
+            Requires the Railway/Vercel backend URL inside `ApiClient.kt` (default: chess-app-production-a7fa8889.up.railway.app). Use engine assistance only for study/analysis, never in rated games against other people.
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

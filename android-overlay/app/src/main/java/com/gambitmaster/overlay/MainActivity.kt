@@ -78,7 +78,8 @@ class MainActivity : ComponentActivity() {
                         onStopCapture = { stopService(Intent(this, CaptureService::class.java)) },
                         preview = calibrationPreview,
                         onRequestPreview = { CaptureFramePipeline.previewRequested = true },
-                        onSaveRegion = { region -> CaptureFramePipeline.boardRegion = region }
+                        onSaveRegion = { region -> CaptureFramePipeline.boardRegion = region },
+                        onVerifyCrop = { CaptureFramePipeline.cropRequested = true }
                     )
                 }
             }
@@ -111,7 +112,8 @@ private fun Dashboard(
     onStopCapture: () -> Unit,
     preview: Bitmap?,
     onRequestPreview: () -> Unit,
-    onSaveRegion: (BoardRegion) -> Unit
+    onSaveRegion: (BoardRegion) -> Unit,
+    onVerifyCrop: () -> Unit
 ) {
     var bots by remember { mutableStateOf(emptyList<BotPersonality>()) }
     var selected by remember { mutableStateOf("trained") }
@@ -205,6 +207,7 @@ private fun Dashboard(
             onClick = { onRequestPreview(); calibrationOpen = true }
         ) { Text("เปิด Calibration / ขอภาพตัวอย่าง") }
         if (preview == null) Text("กดขอภาพตัวอย่าง แล้วรอเฟรมจากการจับภาพหน้าจอ")
+        if (calibrationSaved != null) OutlinedButton(onClick = onVerifyCrop) { Text("ตรวจการตัด 64 ช่องจากเฟรมถัดไป") }
         calibrationSaved?.let { Text("บันทึกกรอบแล้ว: $it") }
         Text(
             "การจับภาพเป็นแบบที่ผู้ใช้กดยินยอมผ่าน Android เท่านั้น รุ่นนี้ตรวจการรับเฟรมภาพ แต่ยังไม่รู้จำตัวหมากหรือสร้าง FEN อัตโนมัติ"

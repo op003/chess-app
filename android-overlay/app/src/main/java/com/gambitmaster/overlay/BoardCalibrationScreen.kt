@@ -92,7 +92,14 @@ fun BoardCalibrationScreen(
             OutlinedButton(onClick = { flipped = true }) { Text("Black bottom") }
             OutlinedButton(onClick = onRequestNewFrame) { Text("จับภาพใหม่") }
         }
-        val validation = region?.validate() ?: if (region == null) "ลากกรอบกระดานก่อน" else null
+        val validation = region?.validate()
+            ?: if (region == null) "ลากกรอบกระดานก่อน"
+            else if (kotlin.math.abs((region.right - region.left) * preview.width -
+                    (region.bottom - region.top) * preview.height) >
+                maxOf((region.right - region.left) * preview.width,
+                    (region.bottom - region.top) * preview.height) * 0.04f)
+                "กรอบที่เลือกไม่เป็นสี่เหลี่ยมจัตุรัสเมื่อเทียบกับขนาดเฟรม"
+            else null
         if (validation != null) Text(validation, color = MaterialTheme.colorScheme.error)
         Button(
             onClick = { region?.let(onSave) },

@@ -1,5 +1,6 @@
 package com.gambitmaster.overlay
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.media.Image
 

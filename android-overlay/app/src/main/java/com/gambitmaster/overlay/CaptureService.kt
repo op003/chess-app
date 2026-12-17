@@ -89,14 +89,19 @@ class CaptureService : Service() {
         imageReader?.setOnImageAvailableListener({ reader ->
             // Consume and close the newest frame to keep the pipeline alive without retaining
             // private screen content. Board recognition will be added as a separate local stage.
-            val image = reader.acquireLatestImage()
-            image?.let {
+            val image = reader.acquireLatestImage() ?: return@setOnImageAvailableListener
+            try {
                 val frameInfo = Intent("com.gambitmaster.overlay.FRAME_RECEIVED")
                     .setPackage(packageName)
-                    .putExtra("width", it.width)
-                    .putExtra("height", it.height)
+                    .putExtra("width", image.width)
+                    .putExtra("height", image.height)
                 sendBroadcast(frameInfo)
-                it.close()
+                // Process synchronously while Image is valid. Never retain Image/Plane buffers.
+                CaptureFramePipeline.process(image)
+            } catch (_: Exception) {
+                // A bad calibration/frame must not terminate screen capture.
+            } finally {
+                image.close()
             }
         }, null)
 

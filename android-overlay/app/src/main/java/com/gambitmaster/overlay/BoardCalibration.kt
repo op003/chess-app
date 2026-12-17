@@ -95,8 +95,17 @@ object BoardFrameCropper {
 object CaptureFramePipeline {
     @Volatile var boardRegion: BoardRegion? = null
     @Volatile var consumer: ((List<Pair<BoardSquare, Bitmap>>) -> Unit)? = null
+    @Volatile var previewConsumer: ((Bitmap) -> Unit)? = null
+    @Volatile var previewRequested: Boolean = false
 
     fun process(image: Image) {
+        if (previewRequested) {
+            previewRequested = false
+            previewConsumer?.let { callback ->
+                val preview = copyFrame(image)
+                callback(preview) // Receiver owns and must recycle this preview Bitmap.
+            }
+        }
         val region = boardRegion ?: return
         val callback = consumer ?: return
         val crops = BoardFrameCropper.crop(image, region)
@@ -104,6 +113,23 @@ object CaptureFramePipeline {
             callback(crops)
         } finally {
             crops.forEach { (_, bitmap) -> if (!bitmap.isRecycled) bitmap.recycle() }
+        }
+    }
+
+    private fun copyFrame(image: Image): Bitmap {
+        val plane = image.planes.first()
+        val buffer = plane.buffer
+        val pixels = IntArray(image.width * image.height)
+        for (y in 0 until image.height) for (x in 0 until image.width) {
+            val offset = y * plane.rowStride + x * plane.pixelStride
+            val r = buffer.get(offset).toInt() and 0xff
+            val g = buffer.get(offset + 1).toInt() and 0xff
+            val b = buffer.get(offset + 2).toInt() and 0xff
+            val a = buffer.get(offset + 3).toInt() and 0xff
+            pixels[y * image.width + x] = (a shl 24) or (r shl 16) or (g shl 8) or b
+        }
+        return Bitmap.createBitmap(image.width, image.height, Bitmap.Config.ARGB_8888).apply {
+            setPixels(pixels, 0, image.width, 0, 0, image.width, image.height)
         }
     }
 }

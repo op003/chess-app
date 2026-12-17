@@ -162,8 +162,8 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun Dashboard(
     onLoadBots: ((List<BotPersonality>, String?) -> Unit) -> Unit,
-    onTestMove: (String, String, (String?, String?) -> Unit) -> Unit,
-    onOverlay: (String, String) -> Unit,
+    onTestMove: (String, String, String?, (String?, String?) -> Unit) -> Unit,
+    onOverlay: (String, String, String?) -> Unit,
     onStartCapture: () -> Unit,
     onStopCapture: () -> Unit,
     preview: Bitmap?,

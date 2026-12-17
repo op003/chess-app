@@ -1,11 +1,13 @@
 package com.gambitmaster.overlay
 
 import android.content.Intent
+import android.media.projection.MediaProjectionManager
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -30,6 +32,17 @@ import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private val api = ApiClient()
+    private val projectionLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            if (result.resultCode == RESULT_OK && result.data != null) {
+                val intent = Intent(this, CaptureService::class.java).apply {
+                    action = CaptureService.ACTION_START
+                    putExtra(CaptureService.EXTRA_RESULT_CODE, result.resultCode)
+                    putExtra(CaptureService.EXTRA_RESULT_DATA, result.data)
+                }
+                startForegroundService(intent)
+            }
+        }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -51,11 +64,18 @@ class MainActivity : ComponentActivity() {
                             }.onSuccess { callback("${it.san} (${it.move}) — ${it.comment}", null) }
                                 .onFailure { callback(null, it.message ?: "เรียก AI ไม่สำเร็จ") }
                         } },
-                        onOverlay = { openOverlaySettingsOrStart() }
+                        onOverlay = { openOverlaySettingsOrStart() },
+                        onStartCapture = { requestScreenCapture() },
+                        onStopCapture = { stopService(Intent(this, CaptureService::class.java)) }
                     )
                 }
             }
         }
+    }
+
+    private fun requestScreenCapture() {
+        val manager = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
+        projectionLauncher.launch(manager.createScreenCaptureIntent())
     }
 
     private fun openOverlaySettingsOrStart() {
@@ -74,12 +94,14 @@ class MainActivity : ComponentActivity() {
 private fun Dashboard(
     onLoadBots: ((List<BotPersonality>, String?) -> Unit) -> Unit,
     onTestMove: (String, (String?, String?) -> Unit) -> Unit,
-    onOverlay: () -> Unit
+    onOverlay: () -> Unit,
+    onStartCapture: () -> Unit,
+    onStopCapture: () -> Unit
 ) {
     var bots by remember { mutableStateOf(emptyList<BotPersonality>()) }
     var selected by remember { mutableStateOf("trained") }
     var loading by remember { mutableStateOf(false) }
-    var message by remember { mutableStateOf("กำลังกดโหลดรายชื่อ AI") }
+    var message by remember { mutableStateOf("กำลังโหลดรายชื่อ AI") }
     var error by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
@@ -97,7 +119,7 @@ private fun Dashboard(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text("♟ Gambit Master", style = MaterialTheme.typography.headlineMedium)
-        Text("Android companion · Backend Railway")
+        Text("Android companion · Railway Backend")
         Text(message)
         if (loading) CircularProgressIndicator()
         if (error != null) Text("ข้อผิดพลาด: $error", color = MaterialTheme.colorScheme.error)
@@ -120,7 +142,9 @@ private fun Dashboard(
         OutlinedButton(
             modifier = Modifier.fillMaxWidth(),
             onClick = { loading = true; onLoadBots { list, problem ->
-                bots = list; error = problem; message = if (problem == null) "พบ AI ${list.size} รูปแบบ" else problem; loading = false
+                bots = list; error = problem
+                message = if (problem == null) "พบ AI ${list.size} รูปแบบ" else problem
+                loading = false
             } }
         ) { Text("โหลดรายชื่อ AI ใหม่") }
 
@@ -136,6 +160,14 @@ private fun Dashboard(
         Button(modifier = Modifier.fillMaxWidth(), onClick = onOverlay) {
             Text("เปิดหน้าต่างลอย (Overlay)")
         }
-        Text("หมายเหตุ: รุ่นเริ่มต้นนี้ทดสอบการเชื่อมต่อ AI และสิทธิ์ Overlay ก่อน ยังไม่อ่านกระดานจากแอปอื่น")
+        OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = onStartCapture) {
+            Text("เริ่มจับภาพหน้าจอ (ต้องอนุญาตก่อน)")
+        }
+        OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = onStopCapture) {
+            Text("หยุดจับภาพหน้าจอ")
+        }
+        Text(
+            "การจับภาพเป็นแบบที่ผู้ใช้กดยินยอมผ่าน Android เท่านั้น รุ่นนี้ตรวจการรับเฟรมภาพ แต่ยังไม่รู้จำตัวหมากหรือสร้าง FEN อัตโนมัติ"
+        )
     }
 }

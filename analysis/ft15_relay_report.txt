@@ -36,5 +36,16 @@ play (consistent with FT#14: full engines crush BobbyBot), not to an ordinary pe
 itself was a genuinely clever way to pit our bot against any outside opponent — worth keeping as a
 pattern (and the eval-bar/hint tools in our app are strong enough to power it).
 
+ADDENDUM (user report, after analysis): the relay campaign on chess.com totals 7 games —
+6 wins, 1 loss. The single loss is the game analyzed above, against engine-class play
+(70% SF17-best agreement, no human-style slips). Against typical club-level opponents,
+Bobby (World Champion 1972 era) won every time — consistent with the Maia-1000 baseline
+(8-0, mates in 9-32 moves).
+
+Policy note: relaying engine/bot moves into chess.com RATED games violates chess.com's
+fair-play policy regardless of whether it is detected; chess.com runs retroactive account
+analysis and refunds rating to affected opponents. This report records the campaign result
+as data only.
+
 Files: ft15_relay_game.pgn (91 plies, annotated), ft15_relay_botmatch.json, ft15_relay_sfscan.json,
        ft15_baseline_report.txt + ft15_base_*.pgn/.jsonl (Maia-1000 baseline).

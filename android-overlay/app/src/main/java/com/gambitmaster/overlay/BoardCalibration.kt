@@ -17,10 +17,6 @@ data class BoardRegion(
         if (listOf(left, top, right, bottom).any { !it.isFinite() || it !in 0f..1f })
             return "พิกัดต้องอยู่ระหว่าง 0 ถึง 1"
         if (right <= left || bottom <= top) return "กรอบกระดานมีขนาดไม่ถูกต้อง"
-        val width = right - left
-        val height = bottom - top
-        if (kotlin.math.abs(width - height) > 0.025f)
-            return "กรอบกระดานควรเป็นสี่เหลี่ยมจัตุรัส"
         return null
     }
 }
@@ -39,6 +35,10 @@ object BoardCalibration {
         val top = (region.top * frameHeight).toInt()
         val right = (region.right * frameWidth).toInt()
         val bottom = (region.bottom * frameHeight).toInt()
+        val pixelWidth = right - left
+        val pixelHeight = bottom - top
+        if (kotlin.math.abs(pixelWidth - pixelHeight) > maxOf(pixelWidth, pixelHeight) * 0.04f)
+            throw IllegalArgumentException("กรอบกระดานต้องเป็นสี่เหลี่ยมจัตุรัสในพิกเซลจริง")
         val cellW = (right - left).toFloat() / 8f
         val cellH = (bottom - top).toFloat() / 8f
         return (0 until 8).flatMap { screenRow ->

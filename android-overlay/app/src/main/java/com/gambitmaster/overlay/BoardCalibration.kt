@@ -87,3 +87,23 @@ object BoardFrameCropper {
         }
     }
 }
+
+/**
+ * In-process frame handoff. Consumer must finish synchronously and release every Bitmap
+ * before returning. ImageReader Image is always closed by CaptureService after callback.
+ */
+object CaptureFramePipeline {
+    @Volatile var boardRegion: BoardRegion? = null
+    @Volatile var consumer: ((List<Pair<BoardSquare, Bitmap>>) -> Unit)? = null
+
+    fun process(image: Image) {
+        val region = boardRegion ?: return
+        val callback = consumer ?: return
+        val crops = BoardFrameCropper.crop(image, region)
+        try {
+            callback(crops)
+        } finally {
+            crops.forEach { (_, bitmap) -> if (!bitmap.isRecycled) bitmap.recycle() }
+        }
+    }
+}

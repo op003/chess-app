@@ -18,7 +18,9 @@ data class BotMove(
     val move: String,
     val san: String,
     val fenAfter: String,
-    val comment: String
+    val comment: String,
+    val evalCp: Int,
+    val depth: Int
 )
 
 class ApiClient(private val baseUrl: String = DEFAULT_BASE_URL) {
@@ -81,7 +83,9 @@ class ApiClient(private val baseUrl: String = DEFAULT_BASE_URL) {
             move = json.optString("move"),
             san = json.optString("san"),
             fenAfter = json.optString("fen_after"),
-            comment = json.optString("comment")
+            comment = json.optString("comment"),
+            evalCp = json.optInt("eval_cp", 0),
+            depth = json.optInt("depth", depth)
         )
     }
 

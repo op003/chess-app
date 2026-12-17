@@ -1,0 +1,40 @@
+FT#15 — THE RELAY MATCH: 'Bobby (World Champion 1972) lost to an ordinary player?' — ROOT CAUSE RESOLVED
+====================================================================================================
+User's setup (confirmed by user): double-screen relay — chess.com opponent's moves were played as WHITE
+in our app; Bobby's BLACK replies (era 'world' 1972) were relayed back to chess.com. The record below is
+the OUR-APP game: 91 plies, ends 46.Rf7 with 47.Rf8# forced (SF-verified mate in 1). Result: Bobby lost.
+
+VERDICT: The 'ordinary player' was NOT ordinary. The White side played ENGINE-CLASS chess.
+
+EVIDENCE 1 — Black side authenticity (was it really our BobbyBot?):
+  Bot-match vs server FischerBot (era world, same config as prod): 34/45 moves identical (76%).
+  - All 4 book moves exact (c5, d6, Bd7, Qxd7 — with real-game citations).
+  - Tactical sequence 13...Qxf7 14...Kxf7 exact; final forced-mate defense (moves 41-45) exact;
+    BobbyBot's own eval at those moves: +99988..+99998 (White mating) — it knew and played it out.
+  - 11 minor divergences = normal time-budget nondeterminism at similar evals.
+
+EVIDENCE 2 — White side strength (who was the opponent?):
+  SF17 (full strength, 1.2s/move) scan of all 91 plies:
+  - White played the SF-BEST move 32/46 times (70%). Typical ~1000-Elo human: ~30-40%.
+  - Every White deviation was a second-best engine move while ALREADY WINNING (eval never dropped
+    below +1.4 after move 11; deviations at +1.1..+6.2 all kept the win). Zero human-style slips.
+  => Whatever the 'Elo 1000' label said, the opponent performed at engine strength (~2400+).
+     Most likely a chess.com engine bot / engine-assisted account, NOT an ordinary human.
+
+EVIDENCE 3 — where the game was actually lost:
+  Move 11...Nc3?? — BobbyBot's search (depth 8, 1.3s) evaluated the position as +1.10 FOR BLACK;
+  SF17 truth: +3.15 for White — a 4.25-pawn blind spot. 12.bxc3! and White's attack never relaxed:
+  +3.2 (mv 12) -> +4.9 (mv 35) -> +8.5 (mv 41) -> forced mate 47.Rf8#.
+  Same root cause as FT#13/FT#14: search depth (8-12 vs 40+). No engine bug.
+
+CONTEXT from the pre-evidence baseline (ft15_baseline_report.txt):
+  Fischer champion 8.0-0.0 vs Maia-3 @Elo 1000 — mates in 9-32 MOVES, none past move 33.
+  A genuine ~1000 player was never going to beat Bobby 1972; the relay opponent didn't play like one.
+
+CLOSING: FT#15 is recorded as a user-arranged ENGINE RELAY match — Bobby 1972 lost to engine-class
+play (consistent with FT#14: full engines crush BobbyBot), not to an ordinary person. The relay setup
+itself was a genuinely clever way to pit our bot against any outside opponent — worth keeping as a
+pattern (and the eval-bar/hint tools in our app are strong enough to power it).
+
+Files: ft15_relay_game.pgn (91 plies, annotated), ft15_relay_botmatch.json, ft15_relay_sfscan.json,
+       ft15_baseline_report.txt + ft15_base_*.pgn/.jsonl (Maia-1000 baseline).

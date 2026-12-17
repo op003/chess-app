@@ -1,0 +1,141 @@
+package com.gambitmaster.overlay
+
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import android.provider.Settings
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
+
+class MainActivity : ComponentActivity() {
+    private val api = ApiClient()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        setContent {
+            MaterialTheme {
+                Surface(modifier = Modifier.fillMaxSize()) {
+                    Dashboard(
+                        onLoadBots = { callback -> lifecycleScope.launch {
+                            runCatching { api.getPersonalities() }
+                                .onSuccess { callback(it, null) }
+                                .onFailure { callback(emptyList(), it.message ?: "โหลดรายชื่อ AI ไม่สำเร็จ") }
+                        } },
+                        onTestMove = { bot, callback -> lifecycleScope.launch {
+                            runCatching {
+                                api.getBotMove(
+                                    fen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+                                    personality = bot
+                                )
+                            }.onSuccess { callback("${it.san} (${it.move}) — ${it.comment}", null) }
+                                .onFailure { callback(null, it.message ?: "เรียก AI ไม่สำเร็จ") }
+                        } },
+                        onOverlay = { openOverlaySettingsOrStart() }
+                    )
+                }
+            }
+        }
+    }
+
+    private fun openOverlaySettingsOrStart() {
+        if (Settings.canDrawOverlays(this)) {
+            startService(Intent(this, OverlayService::class.java))
+        } else {
+            startActivity(
+                Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                    Uri.parse("package:$packageName"))
+            )
+        }
+    }
+}
+
+@Composable
+private fun Dashboard(
+    onLoadBots: ((List<BotPersonality>, String?) -> Unit) -> Unit,
+    onTestMove: (String, (String?, String?) -> Unit) -> Unit,
+    onOverlay: () -> Unit
+) {
+    var bots by remember { mutableStateOf(emptyList<BotPersonality>()) }
+    var selected by remember { mutableStateOf("trained") }
+    var loading by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf("กำลังกดโหลดรายชื่อ AI") }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(Unit) {
+        loading = true
+        onLoadBots { list, problem ->
+            bots = list
+            error = problem
+            message = if (problem == null) "พบ AI ${list.size} รูปแบบ" else problem
+            loading = false
+        }
+    }
+
+    Column(
+        modifier = Modifier.fillMaxSize().padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text("♟ Gambit Master", style = MaterialTheme.typography.headlineMedium)
+        Text("Android companion · Backend Railway")
+        Text(message)
+        if (loading) CircularProgressIndicator()
+        if (error != null) Text("ข้อผิดพลาด: $error", color = MaterialTheme.colorScheme.error)
+
+        LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(bots) { bot ->
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Row(modifier = Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        RadioButton(selected = selected == bot.id, onClick = { selected = bot.id })
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(bot.name, style = MaterialTheme.typography.titleMedium)
+                            Text(bot.description, style = MaterialTheme.typography.bodySmall)
+                            Text("ID: ${bot.id} · Depth ${bot.defaultDepth}")
+                        }
+                    }
+                }
+            }
+        }
+
+        OutlinedButton(
+            modifier = Modifier.fillMaxWidth(),
+            onClick = { loading = true; onLoadBots { list, problem ->
+                bots = list; error = problem; message = if (problem == null) "พบ AI ${list.size} รูปแบบ" else problem; loading = false
+            } }
+        ) { Text("โหลดรายชื่อ AI ใหม่") }
+
+        Button(
+            modifier = Modifier.fillMaxWidth(),
+            onClick = { onTestMove(selected) { result, problem ->
+                message = result ?: "ทดสอบไม่สำเร็จ"
+                error = problem
+            } },
+            enabled = bots.isNotEmpty()
+        ) { Text("ทดสอบให้ AI เดิน 1 ตา") }
+
+        Button(modifier = Modifier.fillMaxWidth(), onClick = onOverlay) {
+            Text("เปิดหน้าต่างลอย (Overlay)")
+        }
+        Text("หมายเหตุ: รุ่นเริ่มต้นนี้ทดสอบการเชื่อมต่อ AI และสิทธิ์ Overlay ก่อน ยังไม่อ่านกระดานจากแอปอื่น")
+    }
+}

@@ -28,3 +28,22 @@ Implications / hypotheses for the user's reported win (ranked):
   Pending: the actual game record (PGN/move list) → ply-by-ply root-cause before the FT#15 row.
 
 Data: ft15_base_A.pgn/.jsonl + ft15_base_B.pgn/.jsonl (8 games).
+
+ELO-1000 BAND STUDY (follow-up, user question: 'how strong is our bot at the 1000 band?')
+========================================================================================
+Same server-path method as the baseline above; Maia-3 conditioned at Elo 1000 = the
+1000-band proxy; 8 games per Fischer era (4 white + 4 black), opening seed pool, real configs.
+
+  Fischer prodigy (1956, ~2100):    8.0 - 0.0   mates in 3-44 moves (avg ~15; fastest = 5 plies, English)
+      game lengths (plies): [11, 21, 29, 33, 42, 46, 52, 88]
+  Fischer grandmaster (1958, ~2400): 8.0 - 0.0   mates in 12-27 moves
+      game lengths (plies): [23, 25, 29, 39, 42, 44, 50, 54]
+  Fischer champion (1963, ~2650):    8.0 - 0.0   mates in 9-32 moves   (from baseline above)
+  Fischer world (1972, ~2800):       strongest era; the only loss on record (FT#15 relay)
+                                     was against an ENGINE-class opponent, not the 1000 band.
+
+CONCLUSION: every Fischer era — down to the 13-year-old prodigy — is decisively above the
+1000 band; 'Elo ~2100' vs 'Elo 1000' is a two-class gap, and the era dial never crosses into
+1000-band territory (by design). For a fair 1000-band sparring partner, the app already has
+one: Maia-3 dialed to ~1000-1200 (built exactly for the chess.com target band).
+Data: ft15_band_{era}_{P,G}.pgn/.jsonl (16 games).

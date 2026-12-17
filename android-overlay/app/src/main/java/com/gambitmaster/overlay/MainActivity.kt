@@ -1,5 +1,6 @@
 package com.gambitmaster.overlay
 
+import android.graphics.Bitmap
 import android.content.Intent
 import android.media.projection.MediaProjectionManager
 import android.net.Uri
@@ -33,6 +34,7 @@ import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     private val api = ApiClient()
+    private var calibrationPreview by mutableStateOf<Bitmap?>(null)
     private val projectionLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             if (result.resultCode == RESULT_OK && result.data != null) {
@@ -40,6 +42,12 @@ class MainActivity : ComponentActivity() {
                     action = CaptureService.ACTION_START
                     putExtra(CaptureService.EXTRA_RESULT_CODE, result.resultCode)
                     putExtra(CaptureService.EXTRA_RESULT_DATA, result.data)
+                }
+                CaptureFramePipeline.previewConsumer = { bitmap ->
+                    runOnUiThread {
+                        calibrationPreview?.recycle()
+                        calibrationPreview = bitmap
+                    }
                 }
                 startForegroundService(intent)
             }
@@ -67,7 +75,10 @@ class MainActivity : ComponentActivity() {
                         } },
                         onOverlay = { bot -> openOverlaySettingsOrStart(bot) },
                         onStartCapture = { requestScreenCapture() },
-                        onStopCapture = { stopService(Intent(this, CaptureService::class.java)) }
+                        onStopCapture = { stopService(Intent(this, CaptureService::class.java)) },
+                        preview = calibrationPreview,
+                        onRequestPreview = { CaptureFramePipeline.previewRequested = true },
+                        onSaveRegion = { region -> CaptureFramePipeline.boardRegion = region }
                     )
                 }
             }
@@ -97,13 +108,18 @@ private fun Dashboard(
     onTestMove: (String, (String?, String?) -> Unit) -> Unit,
     onOverlay: (String) -> Unit,
     onStartCapture: () -> Unit,
-    onStopCapture: () -> Unit
+    onStopCapture: () -> Unit,
+    preview: Bitmap?,
+    onRequestPreview: () -> Unit,
+    onSaveRegion: (BoardRegion) -> Unit
 ) {
     var bots by remember { mutableStateOf(emptyList<BotPersonality>()) }
     var selected by remember { mutableStateOf("trained") }
     var loading by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("กำลังโหลดรายชื่อ AI") }
     var error by remember { mutableStateOf<String?>(null) }
+    var calibrationOpen by remember { mutableStateOf(false) }
+    var calibrationSaved by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
         loading = true
@@ -113,6 +129,23 @@ private fun Dashboard(
             message = if (problem == null) "พบ AI ${list.size} รูปแบบ" else problem
             loading = false
         }
+    }
+
+    if (calibrationOpen && preview != null) {
+        Column(Modifier.fillMaxSize()) {
+            BoardCalibrationScreen(
+                preview = preview,
+                onRequestNewFrame = onRequestPreview,
+                onSave = { region ->
+                    onSaveRegion(region)
+                    calibrationSaved = region.toString()
+                    calibrationOpen = false
+                },
+                modifier = Modifier.weight(1f)
+            )
+            OutlinedButton(onClick = { calibrationOpen = false }) { Text("กลับหน้าแรก") }
+        }
+        return
     }
 
     Column(
@@ -167,6 +200,12 @@ private fun Dashboard(
         OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = onStopCapture) {
             Text("หยุดจับภาพหน้าจอ")
         }
+        OutlinedButton(
+            modifier = Modifier.fillMaxWidth(),
+            onClick = { onRequestPreview(); calibrationOpen = true }
+        ) { Text("เปิด Calibration / ขอภาพตัวอย่าง") }
+        if (preview == null) Text("กดขอภาพตัวอย่าง แล้วรอเฟรมจากการจับภาพหน้าจอ")
+        calibrationSaved?.let { Text("บันทึกกรอบแล้ว: $it") }
         Text(
             "การจับภาพเป็นแบบที่ผู้ใช้กดยินยอมผ่าน Android เท่านั้น รุ่นนี้ตรวจการรับเฟรมภาพ แต่ยังไม่รู้จำตัวหมากหรือสร้าง FEN อัตโนมัติ"
         )

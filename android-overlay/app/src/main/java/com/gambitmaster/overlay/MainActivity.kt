@@ -35,6 +35,7 @@ import kotlinx.coroutines.launch
 class MainActivity : ComponentActivity() {
     private val api = ApiClient()
     private var calibrationPreview by mutableStateOf<Bitmap?>(null)
+    private var cropVerificationMessage by mutableStateOf<String?>(null)
     private val projectionLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             if (result.resultCode == RESULT_OK && result.data != null) {
@@ -42,6 +43,12 @@ class MainActivity : ComponentActivity() {
                     action = CaptureService.ACTION_START
                     putExtra(CaptureService.EXTRA_RESULT_CODE, result.resultCode)
                     putExtra(CaptureService.EXTRA_RESULT_DATA, result.data)
+                }
+                CaptureFramePipeline.consumer = { squares ->
+                    val valid = squares.size == 64 && squares.all { (_, bitmap) -> bitmap.width > 0 && bitmap.height > 0 }
+                    runOnUiThread {
+                        cropVerificationMessage = if (valid) "ตัดภาพสำเร็จ 64/64 ช่อง" else "ผลการตัดภาพไม่ครบ: ${squares.size}/64"
+                    }
                 }
                 CaptureFramePipeline.previewConsumer = { bitmap ->
                     runOnUiThread {
@@ -79,7 +86,11 @@ class MainActivity : ComponentActivity() {
                         preview = calibrationPreview,
                         onRequestPreview = { CaptureFramePipeline.previewRequested = true },
                         onSaveRegion = { region -> CaptureFramePipeline.boardRegion = region },
-                        onVerifyCrop = { CaptureFramePipeline.cropRequested = true }
+                        onVerifyCrop = {
+                            cropVerificationMessage = "กำลังรอเฟรมถัดไป..."
+                            CaptureFramePipeline.cropRequested = true
+                        },
+                        cropVerificationMessage = cropVerificationMessage
                     )
                 }
             }
@@ -113,7 +124,8 @@ private fun Dashboard(
     preview: Bitmap?,
     onRequestPreview: () -> Unit,
     onSaveRegion: (BoardRegion) -> Unit,
-    onVerifyCrop: () -> Unit
+    onVerifyCrop: () -> Unit,
+    cropVerificationMessage: String?
 ) {
     var bots by remember { mutableStateOf(emptyList<BotPersonality>()) }
     var selected by remember { mutableStateOf("trained") }
@@ -208,6 +220,7 @@ private fun Dashboard(
         ) { Text("เปิด Calibration / ขอภาพตัวอย่าง") }
         if (preview == null) Text("กดขอภาพตัวอย่าง แล้วรอเฟรมจากการจับภาพหน้าจอ")
         if (calibrationSaved != null) OutlinedButton(onClick = onVerifyCrop) { Text("ตรวจการตัด 64 ช่องจากเฟรมถัดไป") }
+        cropVerificationMessage?.let { Text(it) }
         calibrationSaved?.let { Text("บันทึกกรอบแล้ว: $it") }
         Text(
             "การจับภาพเป็นแบบที่ผู้ใช้กดยินยอมผ่าน Android เท่านั้น รุ่นนี้ตรวจการรับเฟรมภาพ แต่ยังไม่รู้จำตัวหมากหรือสร้าง FEN อัตโนมัติ"

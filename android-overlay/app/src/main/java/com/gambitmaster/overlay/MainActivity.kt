@@ -36,6 +36,8 @@ import kotlinx.coroutines.launch
 
 private const val INITIAL_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
 
+private data class PendingOverlayRequest(val personality: String, val fen: String, val era: String?)
+
 class MainActivity : ComponentActivity() {
     private val api = ApiClient()
     private var calibrationPreview by mutableStateOf<Bitmap?>(null)
@@ -43,6 +45,8 @@ class MainActivity : ComponentActivity() {
     private var templatesReady by mutableStateOf(false)
     private var recognizedPlacement by mutableStateOf<String?>(null)
     private var recognitionMessage by mutableStateOf<String?>(null)
+    private var pendingOverlayRequest: PendingOverlayRequest? = null
+    private var overlayPermissionStatus by mutableStateOf("ยังไม่ได้เปิดหน้าต่างลอย")
     private val projectionLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             if (result.resultCode == RESULT_OK && result.data != null) {
@@ -109,6 +113,7 @@ class MainActivity : ComponentActivity() {
                                 .onFailure { callback(null, it.message ?: "เรียก AI ไม่สำเร็จ") }
                         } },
                         onOverlay = { bot, fen, era -> openOverlaySettingsOrStart(bot, fen, era) },
+                        overlayPermissionStatus = overlayPermissionStatus,
                         onStartCapture = { requestScreenCapture() },
                         onStopCapture = { stopService(Intent(this, CaptureService::class.java)) },
                         preview = calibrationPreview,
@@ -136,18 +141,37 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        val pending = pendingOverlayRequest
+        if (pending != null && Settings.canDrawOverlays(this)) {
+            pendingOverlayRequest = null
+            startOverlayService(pending)
+            overlayPermissionStatus = "ได้รับสิทธิ์แล้ว — กำลังเปิดหน้าต่างลอย"
+        }
+    }
+
+    private fun startOverlayService(request: PendingOverlayRequest) {
+        startService(Intent(this, OverlayService::class.java)
+            .putExtra(OverlayService.EXTRA_PERSONALITY, request.personality)
+            .putExtra(OverlayService.EXTRA_FEN, request.fen)
+            .putExtra(OverlayService.EXTRA_ERA, request.era))
+    }
+
     private fun requestScreenCapture() {
         val manager = getSystemService(MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
         projectionLauncher.launch(manager.createScreenCaptureIntent())
     }
 
     private fun openOverlaySettingsOrStart(personality: String, fen: String, era: String?) {
+        val request = PendingOverlayRequest(personality, fen, era)
         if (Settings.canDrawOverlays(this)) {
-            startService(Intent(this, OverlayService::class.java)
-                .putExtra(OverlayService.EXTRA_PERSONALITY, personality)
-                .putExtra(OverlayService.EXTRA_FEN, fen)
-                .putExtra(OverlayService.EXTRA_ERA, era))
+            pendingOverlayRequest = null
+            startOverlayService(request)
+            overlayPermissionStatus = "เปิดหน้าต่างลอยแล้ว"
         } else {
+            pendingOverlayRequest = request
+            overlayPermissionStatus = "รออนุญาต: เปิดสวิตช์ 'อนุญาตให้แสดงทับแอปอื่น' แล้วกลับมาหน้านี้ แอปจะเปิดหน้าต่างลอยให้อัตโนมัติ"
             startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
         }
     }
@@ -164,6 +188,7 @@ private fun Dashboard(
     onLoadBots: ((List<BotPersonality>, String?) -> Unit) -> Unit,
     onTestMove: (String, String, String?, (String?, String?) -> Unit) -> Unit,
     onOverlay: (String, String, String?) -> Unit,
+    overlayPermissionStatus: String,
     onStartCapture: () -> Unit,
     onStopCapture: () -> Unit,
     preview: Bitmap?,
@@ -340,6 +365,7 @@ private fun Dashboard(
             onClick = { onOverlay(selected, fen, if (selected == "fischer") eras[eraIdx] else null) },
             enabled = bots.isNotEmpty() && fenError == null
         ) { Text("เปิดหน้าต่างลอยด้วยตำแหน่งนี้") }
+        Text(overlayPermissionStatus, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
 
         OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = onStartCapture) {
             Text("เริ่มจับภาพหน้าจอ (ต้องอนุญาตก่อน)")

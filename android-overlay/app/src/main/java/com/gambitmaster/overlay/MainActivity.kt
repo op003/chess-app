@@ -24,6 +24,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -64,7 +65,7 @@ class MainActivity : ComponentActivity() {
                             }.onSuccess { callback("${it.san} (${it.move}) — ${it.comment}", null) }
                                 .onFailure { callback(null, it.message ?: "เรียก AI ไม่สำเร็จ") }
                         } },
-                        onOverlay = { openOverlaySettingsOrStart() },
+                        onOverlay = { bot -> openOverlaySettingsOrStart(bot) },
                         onStartCapture = { requestScreenCapture() },
                         onStopCapture = { stopService(Intent(this, CaptureService::class.java)) }
                     )
@@ -78,9 +79,9 @@ class MainActivity : ComponentActivity() {
         projectionLauncher.launch(manager.createScreenCaptureIntent())
     }
 
-    private fun openOverlaySettingsOrStart() {
+    private fun openOverlaySettingsOrStart(personality: String) {
         if (Settings.canDrawOverlays(this)) {
-            startService(Intent(this, OverlayService::class.java))
+            startService(Intent(this, OverlayService::class.java).putExtra(OverlayService.EXTRA_PERSONALITY, personality))
         } else {
             startActivity(
                 Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
@@ -94,7 +95,7 @@ class MainActivity : ComponentActivity() {
 private fun Dashboard(
     onLoadBots: ((List<BotPersonality>, String?) -> Unit) -> Unit,
     onTestMove: (String, (String?, String?) -> Unit) -> Unit,
-    onOverlay: () -> Unit,
+    onOverlay: (String) -> Unit,
     onStartCapture: () -> Unit,
     onStopCapture: () -> Unit
 ) {
@@ -157,7 +158,7 @@ private fun Dashboard(
             enabled = bots.isNotEmpty()
         ) { Text("ทดสอบให้ AI เดิน 1 ตา") }
 
-        Button(modifier = Modifier.fillMaxWidth(), onClick = onOverlay) {
+        Button(modifier = Modifier.fillMaxWidth(), onClick = { onOverlay(selected) }) {
             Text("เปิดหน้าต่างลอย (Overlay)")
         }
         OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = onStartCapture) {

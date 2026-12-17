@@ -186,6 +186,8 @@ private fun Dashboard(
     var calibrationOpen by remember { mutableStateOf(false) }
     var continuousAnalysis by remember { mutableStateOf(false) }
     var continuousStatus by remember { mutableStateOf("โหมดต่อเนื่องปิดอยู่") }
+    val eras = listOf("prodigy", "grandmaster", "champion", "world")
+    var eraIdx by remember { mutableStateOf(3) } // world 1972 default
     val latestPlacement by rememberUpdatedState(recognizedPlacement)
     val latestFen by rememberUpdatedState(fen)
     val latestBot by rememberUpdatedState(selected)
@@ -193,8 +195,6 @@ private fun Dashboard(
     val latestOnRecognize by rememberUpdatedState(onRecognize)
     val latestOnOverlay by rememberUpdatedState(onOverlay)
     var calibrationSaved by remember { mutableStateOf<String?>(null) }
-    val eras = listOf("prodigy", "grandmaster", "champion", "world")
-    var eraIdx by remember { mutableStateOf(3) } // world 1972 default
     val fenError = remember(fen) { FenValidator.validate(fen) }
 
     LaunchedEffect(recognizedPlacement) {

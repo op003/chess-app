@@ -14,6 +14,7 @@ on:
 
 permissions:
   contents: write
+  pull-requests: write
 
 jobs:
   build:
@@ -45,7 +46,24 @@ jobs:
           gradle-version: "8.9"
 
       - name: Build debug APK
-        run: gradle -p android-overlay :app:assembleDebug --no-daemon --stacktrace
+        id: build
+        run: |
+          set -o pipefail
+          gradle -p android-overlay :app:assembleDebug --console=plain --no-daemon --stacktrace 2>&1 | tee gradle_output.log
+
+      - name: Report build failure to commit (log tail)
+        if: failure() && steps.build.outcome == 'failure'
+        run: |
+          {
+            echo "**APK build failed — last 120 lines:**"
+            echo '```'
+            tail -120 gradle_output.log
+            echo '```'
+          } > body.md
+          SHA="${{ github.event.pull_request.head.sha || github.sha }}"
+          gh api repos/op003/chess-app/commits/$SHA/comments             -F body="$(cat body.md)" >/dev/null
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Collect APK
         run: |

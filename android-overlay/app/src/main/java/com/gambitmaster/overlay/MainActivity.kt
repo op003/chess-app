@@ -34,6 +34,12 @@ import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
+private const val STATE_PENDING_OVERLAY = "pending_overlay"
+private const val STATE_PERSONALITY = "pending_overlay_personality"
+private const val STATE_FEN = "pending_overlay_fen"
+private const val STATE_ERA = "pending_overlay_era"
+private const val STATE_PERMISSION_GRANTED = "overlay_permission_granted"
+
 private const val INITIAL_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
 
 private data class PendingOverlayRequest(val personality: String, val fen: String, val era: String?)
@@ -46,6 +52,7 @@ class MainActivity : ComponentActivity() {
     private var recognizedPlacement by mutableStateOf<String?>(null)
     private var recognitionMessage by mutableStateOf<String?>(null)
     private var pendingOverlayRequest: PendingOverlayRequest? = null
+    private var lastOverlayPermissionGranted = false
     private var overlayPermissionStatus by mutableStateOf("ยังไม่ได้เปิดหน้าต่างลอย")
     private val projectionLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -91,6 +98,15 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        pendingOverlayRequest = savedInstanceState?.let { state ->
+            if (state.getBoolean(STATE_PENDING_OVERLAY)) PendingOverlayRequest(
+                state.getString(STATE_PERSONALITY).orEmpty(),
+                state.getString(STATE_FEN).orEmpty(),
+                state.getString(STATE_ERA)
+            ).takeIf { it.personality.isNotBlank() && it.fen.isNotBlank() } else null
+        }
+        lastOverlayPermissionGranted = savedInstanceState?.getBoolean(STATE_PERMISSION_GRANTED)
+            ?: Settings.canDrawOverlays(this)
         lifecycleScope.launch(Dispatchers.IO) {
             val count = PieceClassifier.loadTemplates(applicationContext)
             runOnUiThread {
@@ -143,12 +159,34 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        val pending = pendingOverlayRequest
-        if (pending != null && Settings.canDrawOverlays(this)) {
-            pendingOverlayRequest = null
-            startOverlayService(pending)
-            overlayPermissionStatus = "ได้รับสิทธิ์แล้ว — กำลังเปิดหน้าต่างลอย"
+        val permissionGrantedNow = Settings.canDrawOverlays(this)
+        val permissionJustGranted = !lastOverlayPermissionGranted && permissionGrantedNow
+        lastOverlayPermissionGranted = permissionGrantedNow
+
+        if (permissionJustGranted) {
+            val pending = pendingOverlayRequest
+            if (pending != null) {
+                // Consume the request before starting anything: subsequent onResume calls are no-ops.
+                pendingOverlayRequest = null
+                if (!OverlayService.isRunning) {
+                    startOverlayService(pending)
+                    overlayPermissionStatus = "ได้รับสิทธิ์แล้ว — กำลังเปิดหน้าต่างลอย"
+                } else {
+                    overlayPermissionStatus = "หน้าต่างลอยกำลังทำงานอยู่แล้ว"
+                }
+            }
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        pendingOverlayRequest?.let { request ->
+            outState.putBoolean(STATE_PENDING_OVERLAY, true)
+            outState.putString(STATE_PERSONALITY, request.personality)
+            outState.putString(STATE_FEN, request.fen)
+            outState.putString(STATE_ERA, request.era)
+        }
+        outState.putBoolean(STATE_PERMISSION_GRANTED, lastOverlayPermissionGranted)
+        super.onSaveInstanceState(outState)
     }
 
     private fun startOverlayService(request: PendingOverlayRequest) {
@@ -171,6 +209,7 @@ class MainActivity : ComponentActivity() {
             overlayPermissionStatus = "เปิดหน้าต่างลอยแล้ว"
         } else {
             pendingOverlayRequest = request
+            lastOverlayPermissionGranted = false
             overlayPermissionStatus = "รออนุญาต: เปิดสวิตช์ 'อนุญาตให้แสดงทับแอปอื่น' แล้วกลับมาหน้านี้ แอปจะเปิดหน้าต่างลอยให้อัตโนมัติ"
             startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
         }

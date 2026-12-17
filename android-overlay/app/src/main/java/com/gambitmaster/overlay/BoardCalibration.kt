@@ -97,6 +97,7 @@ object CaptureFramePipeline {
     @Volatile var consumer: ((List<Pair<BoardSquare, Bitmap>>) -> Unit)? = null
     @Volatile var previewConsumer: ((Bitmap) -> Unit)? = null
     @Volatile var previewRequested: Boolean = false
+    @Volatile var cropRequested: Boolean = false
 
     fun process(image: Image) {
         if (previewRequested) {
@@ -106,8 +107,10 @@ object CaptureFramePipeline {
                 callback(preview) // Receiver owns and must recycle this preview Bitmap.
             }
         }
+        if (!cropRequested) return
         val region = boardRegion ?: return
         val callback = consumer ?: return
+        cropRequested = false
         val crops = BoardFrameCropper.crop(image, region)
         try {
             callback(crops)

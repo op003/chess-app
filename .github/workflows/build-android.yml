@@ -55,9 +55,13 @@ jobs:
         if: failure() && steps.build.outcome == 'failure'
         run: |
           {
-            echo "**APK build failed — last 120 lines:**"
+            echo "**Kotlin/build error lines:**"
             echo '```'
-            tail -120 gradle_output.log
+            (grep -E '^e: |error: |FAILURE: ' gradle_output.log | head -60) || true
+            echo '```'
+            echo "**tail:**"
+            echo '```'
+            tail -25 gradle_output.log
             echo '```'
           } > body.md
           SHA="${{ github.event.pull_request.head.sha || github.sha }}"

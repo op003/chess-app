@@ -1,0 +1,48 @@
+[Event "FT#15 baseline - Fischer champion vs Maia-3 1000"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Bobby Fischer (champion 1963)"]
+[Black "Maia-3 (Elo 1000)"]
+[Result "1-0"]
+[Opening "Ruy Lopez"]
+[Termination "rules"]
+
+1. e4 e5 2. Nf3 Nc6 3. Bb5 Bb4 4. c3 Nge7 5. cxb4 a6 6. Bxc6 g5 7. Ba4 Rb8 8. d4 Rf8 9. Bxg5 b5 10. Bb3 Rb6 11. dxe5 Ng8 12. Bxd8 Kxd8 13. Ng5 Rc6 14. Bxf7 Nh6 15. Bh5 Nf5 16. Nxh7 Rb6 17. Nxf8 Rh6 18. exf5 a5 19. Ne6+ Rxe6 20. fxe6 axb4 21. Qf3 b3 22. Qf6# 1-0
+
+[Event "FT#15 baseline - Fischer champion vs Maia-3 1000"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Maia-3 (Elo 1000)"]
+[Black "Bobby Fischer (champion 1963)"]
+[Result "0-1"]
+[Opening "Open Sicilian"]
+[Termination "rules"]
+
+1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6 6. Be3 b5 7. b4 Qc7 8. Bd3 Qxc3+ 9. Bd2 Qxd4 10. c3 Qxd3 11. Rb1 Bh3 12. gxh3 Qxe4+ 13. Be3 Qxh1+ 14. Kd2 Qd5+ 15. Kc1 Qf5 16. Rb2 Nc6 17. f4 Nd5 18. Rd2 Nxe3 19. Qf3 Rc8 20. Qxe3 Nxb4 21. Qb6 Rxc3+ 22. Kd1 Qb1+ 23. Ke2 Qe4+ 24. Kd1 Qf3+ 25. Ke1 Rc1+ 26. Rd1 Rxd1# 0-1
+
+[Event "FT#15 baseline - Fischer champion vs Maia-3 1000"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Bobby Fischer (champion 1963)"]
+[Black "Maia-3 (Elo 1000)"]
+[Result "1-0"]
+[Opening "Caro-Kann"]
+[Termination "rules"]
+
+1. e4 c6 2. d4 d5 3. Nc3 b6 4. Nf3 Nh6 5. exd5 Qc7 6. Bxh6 Kd7 7. Ne5+ Kd6 8. Ne4+ Kxd5 9. Bc4+ Kxe4 10. Qd3# 1-0
+
+[Event "FT#15 baseline - Fischer champion vs Maia-3 1000"]
+[Site "?"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Maia-3 (Elo 1000)"]
+[Black "Bobby Fischer (champion 1963)"]
+[Result "0-1"]
+[Opening "French"]
+[Termination "rules"]
+
+1. e4 e6 2. d4 d5 3. e5 c5 4. Nf3 cxd4 5. Nxd4 Nd7 6. Bb5 a6 7. Ba4 b5 8. Bb3 Nxe5 9. O-O Nf6 10. Nc3 Bd6 11. Re1 O-O 12. a3 Bb7 13. Kh1 Nfg4 14. Nf3 Nxf2+ 15. Kg1 Nxd1 16. Rxd1 Nxf3+ 17. gxf3 Qh4 18. Ne2 Qxh2+ 19. Kf1 Qh1+ 20. Kf2 Qxd1 21. Ba2 Bc5+ 22. Be3 Bxe3+ 23. Kxe3 Qxa1 24. Bb3 Qxb2 25. Nd4 Qc3+ 26. Ke2 Qxd4 27. a4 bxa4 28. Bxa4 Qxa4 29. c3 Rac8 30. Kd3 Qd1+ 31. Ke3 Qe1+ 32. Kd4 Qxc3# 0-1
+

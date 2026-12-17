@@ -20,6 +20,9 @@ class OverlayService : Service() {
         const val EXTRA_PERSONALITY = "personality"
         const val EXTRA_FEN = "fen"
         const val EXTRA_ERA = "era"
+        @Volatile
+        var isRunning: Boolean = false
+            private set
         private const val START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
     }
 
@@ -49,6 +52,7 @@ class OverlayService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        isRunning = true
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -81,6 +85,7 @@ class OverlayService : Service() {
     }
 
     override fun onDestroy() {
+        isRunning = false
         panel?.let { windowManager?.removeView(it) }
         panel = null
         serviceScope.cancel()

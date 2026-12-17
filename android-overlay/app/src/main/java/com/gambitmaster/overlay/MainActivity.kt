@@ -32,6 +32,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 
+private const val INITIAL_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+
 class MainActivity : ComponentActivity() {
     private val api = ApiClient()
     private var calibrationPreview by mutableStateOf<Bitmap?>(null)
@@ -71,16 +73,12 @@ class MainActivity : ComponentActivity() {
                                 .onSuccess { callback(it, null) }
                                 .onFailure { callback(emptyList(), it.message ?: "โหลดรายชื่อ AI ไม่สำเร็จ") }
                         } },
-                        onTestMove = { bot, callback -> lifecycleScope.launch {
-                            runCatching {
-                                api.getBotMove(
-                                    fen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
-                                    personality = bot
-                                )
-                            }.onSuccess { callback("${it.san} (${it.move}) — ${it.comment}", null) }
+                        onTestMove = { bot, fen, callback -> lifecycleScope.launch {
+                            runCatching { api.getBotMove(fen = fen, personality = bot) }
+                                .onSuccess { callback("${it.san} (${it.move}) — ${it.comment}", null) }
                                 .onFailure { callback(null, it.message ?: "เรียก AI ไม่สำเร็จ") }
                         } },
-                        onOverlay = { bot -> openOverlaySettingsOrStart(bot) },
+                        onOverlay = { bot, fen -> openOverlaySettingsOrStart(bot, fen) },
                         onStartCapture = { requestScreenCapture() },
                         onStopCapture = { stopService(Intent(this, CaptureService::class.java)) },
                         preview = calibrationPreview,
@@ -102,23 +100,28 @@ class MainActivity : ComponentActivity() {
         projectionLauncher.launch(manager.createScreenCaptureIntent())
     }
 
-    private fun openOverlaySettingsOrStart(personality: String) {
+    private fun openOverlaySettingsOrStart(personality: String, fen: String) {
         if (Settings.canDrawOverlays(this)) {
-            startService(Intent(this, OverlayService::class.java).putExtra(OverlayService.EXTRA_PERSONALITY, personality))
+            startService(Intent(this, OverlayService::class.java)
+                .putExtra(OverlayService.EXTRA_PERSONALITY, personality)
+                .putExtra(OverlayService.EXTRA_FEN, fen))
         } else {
-            startActivity(
-                Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                    Uri.parse("package:$packageName"))
-            )
+            startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
         }
+    }
+
+    override fun onDestroy() {
+        calibrationPreview?.let { if (!it.isRecycled) it.recycle() }
+        calibrationPreview = null
+        super.onDestroy()
     }
 }
 
 @Composable
 private fun Dashboard(
     onLoadBots: ((List<BotPersonality>, String?) -> Unit) -> Unit,
-    onTestMove: (String, (String?, String?) -> Unit) -> Unit,
-    onOverlay: (String) -> Unit,
+    onTestMove: (String, String, (String?, String?) -> Unit) -> Unit,
+    onOverlay: (String, String) -> Unit,
     onStartCapture: () -> Unit,
     onStopCapture: () -> Unit,
     preview: Bitmap?,
@@ -129,11 +132,13 @@ private fun Dashboard(
 ) {
     var bots by remember { mutableStateOf(emptyList<BotPersonality>()) }
     var selected by remember { mutableStateOf("trained") }
+    var fen by remember { mutableStateOf(INITIAL_FEN) }
     var loading by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("กำลังโหลดรายชื่อ AI") }
     var error by remember { mutableStateOf<String?>(null) }
     var calibrationOpen by remember { mutableStateOf(false) }
     var calibrationSaved by remember { mutableStateOf<String?>(null) }
+    val fenError = remember(fen) { FenValidator.validate(fen) }
 
     LaunchedEffect(Unit) {
         loading = true
@@ -187,6 +192,18 @@ private fun Dashboard(
             }
         }
 
+        Text("ตำแหน่งกระดาน (FEN)", style = MaterialTheme.typography.titleMedium)
+        OutlinedTextField(
+            value = fen,
+            onValueChange = { fen = it },
+            modifier = Modifier.fillMaxWidth(),
+            minLines = 2,
+            maxLines = 4,
+            label = { Text("วาง FEN จากกระดานหรือเครื่องมือวิเคราะห์") },
+            isError = fenError != null,
+            supportingText = { Text(fenError ?: "ตรวจรูปแบบ FEN ผ่านแล้ว · ตรวจความถูกต้องของเกมอีกครั้งก่อนวิเคราะห์") }
+        )
+
         OutlinedButton(
             modifier = Modifier.fillMaxWidth(),
             onClick = { loading = true; onLoadBots { list, problem ->
@@ -198,16 +215,19 @@ private fun Dashboard(
 
         Button(
             modifier = Modifier.fillMaxWidth(),
-            onClick = { onTestMove(selected) { result, problem ->
+            onClick = { onTestMove(selected, fen) { result, problem ->
                 message = result ?: "ทดสอบไม่สำเร็จ"
                 error = problem
             } },
-            enabled = bots.isNotEmpty()
-        ) { Text("ทดสอบให้ AI เดิน 1 ตา") }
+            enabled = bots.isNotEmpty() && fenError == null
+        ) { Text("วิเคราะห์ / ทดสอบ AI") }
 
-        Button(modifier = Modifier.fillMaxWidth(), onClick = { onOverlay(selected) }) {
-            Text("เปิดหน้าต่างลอย (Overlay)")
-        }
+        Button(
+            modifier = Modifier.fillMaxWidth(),
+            onClick = { onOverlay(selected, fen) },
+            enabled = bots.isNotEmpty() && fenError == null
+        ) { Text("เปิดหน้าต่างลอยด้วยตำแหน่งนี้") }
+
         OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = onStartCapture) {
             Text("เริ่มจับภาพหน้าจอ (ต้องอนุญาตก่อน)")
         }
@@ -219,11 +239,13 @@ private fun Dashboard(
             onClick = { onRequestPreview(); calibrationOpen = true }
         ) { Text("เปิด Calibration / ขอภาพตัวอย่าง") }
         if (preview == null) Text("กดขอภาพตัวอย่าง แล้วรอเฟรมจากการจับภาพหน้าจอ")
-        if (calibrationSaved != null) OutlinedButton(onClick = onVerifyCrop) { Text("ตรวจการตัด 64 ช่องจากเฟรมถัดไป") }
+        if (calibrationSaved != null) OutlinedButton(onClick = onVerifyCrop) {
+            Text("ตรวจการตัด 64 ช่องจากเฟรมถัดไป")
+        }
         cropVerificationMessage?.let { Text(it) }
         calibrationSaved?.let { Text("บันทึกกรอบแล้ว: $it") }
         Text(
-            "การจับภาพเป็นแบบที่ผู้ใช้กดยินยอมผ่าน Android เท่านั้น รุ่นนี้ตรวจการรับเฟรมภาพ แต่ยังไม่รู้จำตัวหมากหรือสร้าง FEN อัตโนมัติ"
+            "หมายเหตุ: เวอร์ชันนี้รองรับการวาง FEN ด้วยตนเองและส่งตำแหน่งให้ AI ได้แล้ว ส่วนการอ่านตัวหมากจากภาพอัตโนมัติยังอยู่ระหว่างพัฒนา อย่าใช้คำแนะนำจาก AI ในการแข่งขันสดที่ห้ามใช้เครื่องช่วย"
         )
     }
 }

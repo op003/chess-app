@@ -70,13 +70,17 @@ class ApiClient(private val baseUrl: String = DEFAULT_BASE_URL) {
         fen: String,
         personality: String,
         depth: Int = 4,
-        moves: List<String> = emptyList()
+        moves: List<String> = emptyList(),
+        era: String? = null,
+        elo: Float? = null
     ): BotMove {
         val body = JSONObject().apply {
             put("fen", fen)
             put("personality", personality)
             put("depth", depth)
             put("moves", JSONArray(moves))
+            if (era != null) put("era", era)
+            if (elo != null) put("elo", elo.toDouble())
         }
         val json = JSONObject(request("/api/bot/move", "POST", body.toString()))
         return BotMove(

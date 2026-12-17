@@ -98,6 +98,10 @@ object CaptureFramePipeline {
     @Volatile var previewConsumer: ((Bitmap) -> Unit)? = null
     @Volatile var previewRequested: Boolean = false
     @Volatile var cropRequested: Boolean = false
+    @Volatile var teachRequested: Boolean = false
+    @Volatile var teachConsumer: ((List<Pair<BoardSquare, Bitmap>>) -> Unit)? = null
+    @Volatile var recognizeRequested: Boolean = false
+    @Volatile var recognizeConsumer: ((BoardRecognitionStage.RecognizedBoard) -> Unit)? = null
 
     fun process(image: Image) {
         if (previewRequested) {
@@ -107,13 +111,23 @@ object CaptureFramePipeline {
                 callback(preview) // Receiver owns and must recycle this preview Bitmap.
             }
         }
-        if (!cropRequested) return
+        if (!cropRequested && !teachRequested && !recognizeRequested) return
         val region = boardRegion ?: return
-        val callback = consumer ?: return
-        cropRequested = false
         val crops = BoardFrameCropper.crop(image, region)
         try {
-            callback(crops)
+            if (cropRequested) {
+                cropRequested = false
+                consumer?.invoke(crops)
+            }
+            if (teachRequested) {
+                teachRequested = false
+                teachConsumer?.invoke(crops)
+            }
+            if (recognizeRequested) {
+                recognizeRequested = false
+                val result = BoardRecognitionStage.recognizeFromCrops(crops)
+                if (result != null) recognizeConsumer?.invoke(result)
+            }
         } finally {
             crops.forEach { (_, bitmap) -> if (!bitmap.isRecycled) bitmap.recycle() }
         }

@@ -9,7 +9,6 @@ import android.view.Gravity
 import android.view.WindowManager
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -20,6 +19,7 @@ class OverlayService : Service() {
     companion object {
         const val EXTRA_PERSONALITY = "personality"
         const val EXTRA_FEN = "fen"
+        const val EXTRA_ERA = "era"
         private const val START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
     }
 
@@ -31,13 +31,14 @@ class OverlayService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val personality = intent?.getStringExtra(EXTRA_PERSONALITY) ?: "trained"
         val fen = intent?.getStringExtra(EXTRA_FEN) ?: START_FEN
+        val era = intent?.getStringExtra(EXTRA_ERA)
         if (FenValidator.validate(fen) != null) {
             status?.text = "FEN ไม่ถูกต้อง: ${FenValidator.validate(fen)}"
             return START_NOT_STICKY
         }
         status?.text = "กำลังวิเคราะห์..."
         serviceScope.launch {
-            runCatching { ApiClient().getBotMove(fen, personality) }
+            runCatching { ApiClient().getBotMove(fen, personality, era = era) }
                 .onSuccess { move ->
                     status?.text = "${move.san}  ·  ${move.move}\nEval: ${move.evalCp / 100.0} pawns  ·  Depth ${move.depth}\n${move.comment}"
                 }

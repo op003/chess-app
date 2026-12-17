@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
@@ -30,6 +31,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 private const val INITIAL_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
@@ -38,6 +40,9 @@ class MainActivity : ComponentActivity() {
     private val api = ApiClient()
     private var calibrationPreview by mutableStateOf<Bitmap?>(null)
     private var cropVerificationMessage by mutableStateOf<String?>(null)
+    private var templatesReady by mutableStateOf(false)
+    private var recognizedPlacement by mutableStateOf<String?>(null)
+    private var recognitionMessage by mutableStateOf<String?>(null)
     private val projectionLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             if (result.resultCode == RESULT_OK && result.data != null) {
@@ -53,9 +58,27 @@ class MainActivity : ComponentActivity() {
                     }
                 }
                 CaptureFramePipeline.previewConsumer = { bitmap ->
+                    // v0.2 fix: never recycle the previous preview here — Compose may still
+                    // be drawing it on this frame; the old bitmap is simply replaced and GC'd.
+                    runOnUiThread { calibrationPreview = bitmap }
+                }
+                CaptureFramePipeline.teachConsumer = { crops ->
+                    val saved = TeachTemplatesStage.buildFromCrops(
+                        applicationContext, crops,
+                        CaptureFramePipeline.boardRegion?.flipped == true
+                    )
                     runOnUiThread {
-                        calibrationPreview?.recycle()
-                        calibrationPreview = bitmap
+                        templatesReady = saved >= TeachTemplatesStage.REQUIRED_TEMPLATES
+                        recognitionMessage = if (templatesReady)
+                            "สร้างเทมเพลตหมากสำเร็จ ($saved) — กด 'อ่านกระดานอัตโนมัติ' ได้เลย"
+                        else
+                            "สร้างเทมเพลตได้ $saved/12 — ต้องจับภาพขณะกระดานอยู่ตำแหน่งเริ่มต้นพอดี"
+                    }
+                }
+                CaptureFramePipeline.recognizeConsumer = { result ->
+                    runOnUiThread {
+                        recognizedPlacement = result.placement
+                        recognitionMessage = "อ่านกระดานได้ ${result.matches}/64 ตัวหมาก — เลือกฝั่งที่ถึงตาเดินแล้วกดวิเคราะห์"
                     }
                 }
                 startForegroundService(intent)
@@ -64,6 +87,13 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        lifecycleScope.launch(Dispatchers.IO) {
+            val count = PieceClassifier.loadTemplates(applicationContext)
+            runOnUiThread {
+                templatesReady = count >= TeachTemplatesStage.REQUIRED_TEMPLATES
+                if (count > 0) recognitionMessage = "โหลดเทมเพลตหมาก $count ตัวจากเครื่องนี้แล้ว"
+            }
+        }
         setContent {
             MaterialTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
@@ -73,12 +103,12 @@ class MainActivity : ComponentActivity() {
                                 .onSuccess { callback(it, null) }
                                 .onFailure { callback(emptyList(), it.message ?: "โหลดรายชื่อ AI ไม่สำเร็จ") }
                         } },
-                        onTestMove = { bot, fen, callback -> lifecycleScope.launch {
-                            runCatching { api.getBotMove(fen = fen, personality = bot) }
+                        onTestMove = { bot, fen, era, callback -> lifecycleScope.launch {
+                            runCatching { api.getBotMove(fen = fen, personality = bot, era = era) }
                                 .onSuccess { callback("${it.san} (${it.move}) — ${it.comment}", null) }
                                 .onFailure { callback(null, it.message ?: "เรียก AI ไม่สำเร็จ") }
                         } },
-                        onOverlay = { bot, fen -> openOverlaySettingsOrStart(bot, fen) },
+                        onOverlay = { bot, fen, era -> openOverlaySettingsOrStart(bot, fen, era) },
                         onStartCapture = { requestScreenCapture() },
                         onStopCapture = { stopService(Intent(this, CaptureService::class.java)) },
                         preview = calibrationPreview,
@@ -88,7 +118,18 @@ class MainActivity : ComponentActivity() {
                             cropVerificationMessage = "กำลังรอเฟรมถัดไป..."
                             CaptureFramePipeline.cropRequested = true
                         },
-                        cropVerificationMessage = cropVerificationMessage
+                        cropVerificationMessage = cropVerificationMessage,
+                        templatesReady = templatesReady,
+                        recognizedPlacement = recognizedPlacement,
+                        recognitionMessage = recognitionMessage,
+                        onTeachTemplates = {
+                            CaptureFramePipeline.teachRequested = true
+                            recognitionMessage = "กำลังรอเฟรมถัดไปเพื่อสร้างเทมเพลต (กระดานต้องอยู่ตำแหน่งเริ่มต้น)..."
+                        },
+                        onRecognize = {
+                            CaptureFramePipeline.recognizeRequested = true
+                            recognitionMessage = "กำลังอ่านกระดานจากเฟรมถัดไป..."
+                        }
                     )
                 }
             }
@@ -100,11 +141,12 @@ class MainActivity : ComponentActivity() {
         projectionLauncher.launch(manager.createScreenCaptureIntent())
     }
 
-    private fun openOverlaySettingsOrStart(personality: String, fen: String) {
+    private fun openOverlaySettingsOrStart(personality: String, fen: String, era: String?) {
         if (Settings.canDrawOverlays(this)) {
             startService(Intent(this, OverlayService::class.java)
                 .putExtra(OverlayService.EXTRA_PERSONALITY, personality)
-                .putExtra(OverlayService.EXTRA_FEN, fen))
+                .putExtra(OverlayService.EXTRA_FEN, fen)
+                .putExtra(OverlayService.EXTRA_ERA, era))
         } else {
             startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
         }
@@ -128,7 +170,12 @@ private fun Dashboard(
     onRequestPreview: () -> Unit,
     onSaveRegion: (BoardRegion) -> Unit,
     onVerifyCrop: () -> Unit,
-    cropVerificationMessage: String?
+    cropVerificationMessage: String?,
+    templatesReady: Boolean,
+    recognizedPlacement: String?,
+    recognitionMessage: String?,
+    onTeachTemplates: () -> Unit,
+    onRecognize: () -> Unit
 ) {
     var bots by remember { mutableStateOf(emptyList<BotPersonality>()) }
     var selected by remember { mutableStateOf("trained") }
@@ -138,7 +185,13 @@ private fun Dashboard(
     var error by remember { mutableStateOf<String?>(null) }
     var calibrationOpen by remember { mutableStateOf(false) }
     var calibrationSaved by remember { mutableStateOf<String?>(null) }
+    val eras = listOf("prodigy", "grandmaster", "champion", "world")
+    var eraIdx by remember { mutableStateOf(3) } // world 1972 default
     val fenError = remember(fen) { FenValidator.validate(fen) }
+
+    LaunchedEffect(recognizedPlacement) {
+        recognizedPlacement?.let { fen = "$it w - - 0 1" }
+    }
 
     LaunchedEffect(Unit) {
         loading = true
@@ -192,6 +245,19 @@ private fun Dashboard(
             }
         }
 
+        if (selected == "fischer") {
+            Text("Era ของ Bobby Fischer:", style = MaterialTheme.typography.titleSmall)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                eras.forEachIndexed { index, era ->
+                    FilterChip(
+                        selected = eraIdx == index,
+                        onClick = { eraIdx = index },
+                        label = { Text(era) }
+                    )
+                }
+            }
+        }
+
         Text("ตำแหน่งกระดาน (FEN)", style = MaterialTheme.typography.titleMedium)
         OutlinedTextField(
             value = fen,
@@ -215,7 +281,7 @@ private fun Dashboard(
 
         Button(
             modifier = Modifier.fillMaxWidth(),
-            onClick = { onTestMove(selected, fen) { result, problem ->
+            onClick = { onTestMove(selected, fen, if (selected == "fischer") eras[eraIdx] else null) { result, problem ->
                 message = result ?: "ทดสอบไม่สำเร็จ"
                 error = problem
             } },
@@ -224,7 +290,7 @@ private fun Dashboard(
 
         Button(
             modifier = Modifier.fillMaxWidth(),
-            onClick = { onOverlay(selected, fen) },
+            onClick = { onOverlay(selected, fen, if (selected == "fischer") eras[eraIdx] else null) },
             enabled = bots.isNotEmpty() && fenError == null
         ) { Text("เปิดหน้าต่างลอยด้วยตำแหน่งนี้") }
 
@@ -244,8 +310,16 @@ private fun Dashboard(
         }
         cropVerificationMessage?.let { Text(it) }
         calibrationSaved?.let { Text("บันทึกกรอบแล้ว: $it") }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = onTeachTemplates, enabled = !templatesReady) {
+                Text(if (templatesReady) "เทมเพลตพร้อม ✓" else "สร้างเทมเพลต (ตำแหน่งเริ่มต้น)")
+            }
+            Button(onClick = onRecognize, enabled = templatesReady) { Text("อ่านกระดานอัตโนมัติ") }
+        }
+        recognitionMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
         Text(
-            "หมายเหตุ: เวอร์ชันนี้รองรับการวาง FEN ด้วยตนเองและส่งตำแหน่งให้ AI ได้แล้ว ส่วนการอ่านตัวหมากจากภาพอัตโนมัติยังอยู่ระหว่างพัฒนา อย่าใช้คำแนะนำจาก AI ในการแข่งขันสดที่ห้ามใช้เครื่องช่วย"
+            "หมายเหตุ v0.2: วาง FEN เองได้ · จับภาพตำแหน่งเริ่มต้น 1 ครั้งเพื่อ 'สร้างเทมเพลต' · จากนั้น 'อ่านกระดานอัตโนมัติ' จะเดาตำแหน่งหมากจากภาพ (ฝั่งเดิน/ป้อม/en passant ต้องยืนยันเอง) · ห้ามใช้คำแนะนำจาก AI ในการแข่งขันสดที่ห้ามใช้เครื่องช่วย"
         )
     }
 }

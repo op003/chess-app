@@ -12,6 +12,8 @@ import android.media.ImageReader
 import android.media.projection.MediaProjection
 import android.media.projection.MediaProjectionManager
 import android.os.Build
+import android.os.Handler
+import android.os.HandlerThread
 import android.os.IBinder
 import android.util.DisplayMetrics
 import android.view.WindowManager
@@ -33,7 +35,10 @@ class CaptureService : Service() {
     private var projection: MediaProjection? = null
     private var virtualDisplay: VirtualDisplay? = null
     private var imageReader: ImageReader? = null
+    private var captureThread: HandlerThread? = null
+    private var captureHandler: Handler? = null
     @Volatile private var isStopping = false
+    @Volatile private var lastProcessedMs = 0L
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
@@ -85,25 +90,34 @@ class CaptureService : Service() {
         val height = metrics.heightPixels.coerceAtLeast(1)
         val density = metrics.densityDpi
 
+        // v0.2 fix: the pixel-copy pipeline ran on the MAIN thread (null handler) and froze
+        // the UI on every frame. Frames now flow through a dedicated background thread.
+        val thread = HandlerThread("GMCaptureFrames").apply { start() }
+        captureThread = thread
+        captureHandler = Handler(thread.looper)
+
         imageReader = ImageReader.newInstance(width, height, android.graphics.PixelFormat.RGBA_8888, 2)
         imageReader?.setOnImageAvailableListener({ reader ->
             // Consume and close the newest frame to keep the pipeline alive without retaining
-            // private screen content. Board recognition will be added as a separate local stage.
+            // private screen content. Throttled to ~5 fps unless a preview/crop/recognize pass
+            // is explicitly requested.
             val image = reader.acquireLatestImage() ?: return@setOnImageAvailableListener
             try {
-                val frameInfo = Intent("com.gambitmaster.overlay.FRAME_RECEIVED")
-                    .setPackage(packageName)
-                    .putExtra("width", image.width)
-                    .putExtra("height", image.height)
-                sendBroadcast(frameInfo)
-                // Process synchronously while Image is valid. Never retain Image/Plane buffers.
-                CaptureFramePipeline.process(image)
+                val now = System.currentTimeMillis()
+                val requested = CaptureFramePipeline.previewRequested ||
+                    CaptureFramePipeline.cropRequested ||
+                    CaptureFramePipeline.teachRequested ||
+                    CaptureFramePipeline.recognizeRequested
+                if (requested || now - lastProcessedMs >= 200) {
+                    lastProcessedMs = now
+                    CaptureFramePipeline.process(image)
+                }
             } catch (_: Exception) {
                 // A bad calibration/frame must not terminate screen capture.
             } finally {
                 image.close()
             }
-        }, null)
+        }, captureHandler)
 
         // Android 14+ requires a callback to be registered before createVirtualDisplay().
         projection?.registerCallback(object : MediaProjection.Callback() {
@@ -192,6 +206,10 @@ class CaptureService : Service() {
 
         if (Build.VERSION.SDK_INT >= 24) stopForeground(STOP_FOREGROUND_REMOVE)
         else @Suppress("DEPRECATION") stopForeground(true)
+
+        captureHandler = null
+        captureThread?.quitSafely()
+        captureThread = null
     }
 
     override fun onDestroy() {

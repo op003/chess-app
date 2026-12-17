@@ -33,6 +33,7 @@ class CaptureService : Service() {
     private var projection: MediaProjection? = null
     private var virtualDisplay: VirtualDisplay? = null
     private var imageReader: ImageReader? = null
+    @Volatile private var isStopping = false
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
@@ -145,13 +146,45 @@ class CaptureService : Service() {
             .build()
     }
 
+    /**
+     * Idempotent teardown. Detach the frame listener first, release the VirtualDisplay
+     * (the ImageReader surface consumer) next, then close ImageReader, and stop projection last.
+     */
+    @Synchronized
     private fun stopCapture() {
-        virtualDisplay?.release()
-        virtualDisplay = null
-        imageReader?.close()
+        if (isStopping) return
+        isStopping = true
+
+        val reader = imageReader
         imageReader = null
-        projection?.stop()
+        try {
+            reader?.setOnImageAvailableListener(null, null)
+        } catch (_: Exception) {
+            // The reader may already have been abandoned by the platform.
+        }
+
+        val display = virtualDisplay
+        virtualDisplay = null
+        try {
+            display?.release()
+        } catch (_: Exception) {
+            // Continue teardown even if the display was already released.
+        }
+
+        try {
+            reader?.close()
+        } catch (_: Exception) {
+            // Continue teardown.
+        }
+
+        val activeProjection = projection
         projection = null
+        try {
+            activeProjection?.stop()
+        } catch (_: Exception) {
+            // Projection may already have been stopped by Android.
+        }
+
         if (Build.VERSION.SDK_INT >= 24) stopForeground(STOP_FOREGROUND_REMOVE)
         else @Suppress("DEPRECATION") stopForeground(true)
     }

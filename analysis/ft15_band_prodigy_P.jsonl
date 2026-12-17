@@ -1,0 +1,8 @@
+{"game": 1, "fischer_white": true, "opening": "Ruy Lopez", "result": "1-0", "fischer_outcome": "W", "plies": 33, "termination": "rules", "sources": {"search+style": 1, "search": 13}, "seconds": 3.2}
+{"game": 2, "fischer_white": false, "opening": "Open Sicilian", "result": "0-1", "fischer_outcome": "W", "plies": 42, "termination": "rules", "sources": {"book": 2, "search": 17}, "seconds": 4.4}
+{"game": 3, "fischer_white": true, "opening": "Caro-Kann", "result": "1-0", "fischer_outcome": "W", "plies": 29, "termination": "rules", "sources": {"search": 13}, "seconds": 1.8}
+{"game": 4, "fischer_white": false, "opening": "French", "result": "0-1", "fischer_outcome": "W", "plies": 52, "termination": "rules", "sources": {"search": 23, "search+style": 1}, "seconds": 4.1}
+{"game": 5, "fischer_white": true, "opening": "QGD", "result": "1-0", "fischer_outcome": "W", "plies": 21, "termination": "rules", "sources": {"search": 7, "search+style": 2}, "seconds": 1.7}
+{"game": 6, "fischer_white": false, "opening": "King's Indian", "result": "0-1", "fischer_outcome": "W", "plies": 46, "termination": "rules", "sources": {"search+style": 3, "search": 18}, "seconds": 4.4}
+{"game": 7, "fischer_white": true, "opening": "English", "result": "1-0", "fischer_outcome": "W", "plies": 11, "termination": "rules", "sources": {"search+style": 1, "search": 4}, "seconds": 0.8}
+{"game": 8, "fischer_white": false, "opening": "Réti", "result": "0-1", "fischer_outcome": "W", "plies": 88, "termination": "rules", "sources": {"search": 43}, "seconds": 8.9}

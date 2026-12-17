@@ -7,43 +7,82 @@ import android.graphics.PixelFormat
 import android.os.IBinder
 import android.view.Gravity
 import android.view.WindowManager
+import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 
 class OverlayService : Service() {
+    companion object {
+        const val EXTRA_PERSONALITY = "personality"
+        const val EXTRA_FEN = "fen"
+        private const val START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+    }
+
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var windowManager: WindowManager? = null
-    private var bubble: TextView? = null
+    private var panel: LinearLayout? = null
+    private var status: TextView? = null
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        val personality = intent?.getStringExtra(EXTRA_PERSONALITY) ?: "trained"
+        val fen = intent?.getStringExtra(EXTRA_FEN) ?: START_FEN
+        if (FenValidator.validate(fen) != null) {
+            status?.text = "FEN ไม่ถูกต้อง: ${FenValidator.validate(fen)}"
+            return START_NOT_STICKY
+        }
+        status?.text = "กำลังวิเคราะห์..."
+        serviceScope.launch {
+            runCatching { ApiClient().getBotMove(fen, personality) }
+                .onSuccess { move ->
+                    status?.text = "${move.san}  ·  ${move.move}\nEval: ${move.evalCp / 100.0} pawns  ·  Depth ${move.depth}\n${move.comment}"
+                }
+                .onFailure { status?.text = "วิเคราะห์ไม่สำเร็จ: ${it.message}" }
+        }
+        return START_NOT_STICKY
+    }
 
     override fun onCreate() {
         super.onCreate()
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
-        val view = TextView(this).apply {
-            text = "♟ Gambit Master\nOverlay พร้อมใช้งาน"
-            setTextColor(Color.WHITE)
-            textSize = 13f
-            setPadding(24, 16, 24, 16)
-            setBackgroundColor(0xDD18212F.toInt())
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(18, 14, 18, 14)
+            setBackgroundColor(0xEE18212F.toInt())
             elevation = 12f
         }
+        val heading = TextView(this).apply {
+            text = "♟ Gambit Master · Analysis"
+            setTextColor(Color.WHITE)
+            textSize = 14f
+        }
+        status = TextView(this).apply {
+            text = "รอข้อมูลตำแหน่ง..."
+            setTextColor(Color.WHITE)
+            textSize = 13f
+            setPadding(0, 8, 0, 0)
+        }
+        root.addView(heading)
+        root.addView(status)
         val params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT
-        ).apply {
-            gravity = Gravity.TOP or Gravity.END
-            x = 24
-            y = 160
-        }
-        windowManager?.addView(view, params)
-        bubble = view
-        view.setOnClickListener { stopSelf() }
+        ).apply { gravity = Gravity.TOP or Gravity.END; x = 20; y = 150 }
+        windowManager?.addView(root, params)
+        panel = root
     }
 
     override fun onDestroy() {
-        bubble?.let { windowManager?.removeView(it) }
-        bubble = null
+        panel?.let { windowManager?.removeView(it) }
+        panel = null
+        serviceScope.cancel()
         super.onDestroy()
     }
 

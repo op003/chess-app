@@ -5,7 +5,7 @@ from typing import Optional, Tuple, Dict, Any, List
 import chess
 from .evaluator import Evaluator, EvalWeights
 from .search import SearchEngine
-from .openings import GAMBITS, find_gambit_continuation_with_name, get_gambit_by_id, find_carlsen_continuation
+from .openings import GAMBITS, find_gambit_continuation_with_name, get_gambit_by_id, find_carlsen_continuation, find_kasparov_continuation
 
 BOT_PERSONALITIES: Dict[str, Dict[str, Any]] = {
     "trained": {
@@ -17,7 +17,8 @@ BOT_PERSONALITIES: Dict[str, Dict[str, Any]] = {
         "default_depth": 4,
         "weights": EvalWeights(name="Trained Bot")
     },
-    # Style clone built from Magnus Carlsen's real Lichess games (11,013 games).
+    # Style clone built from Magnus Carlsen's real elite OTB games (7,816 standard
+    # games, 2001-2026: WCh cycles, Candidates, super-tournaments).
     # Opening book: app/engine/carlsen_book.json (position-keyed, his real choices).
     # Weights from measured style: fast castling + survival (king_safety 26),
     # endgame grinding (passed_pawn 32, structure -16), low sac aggression (14/1.0),
@@ -26,7 +27,7 @@ BOT_PERSONALITIES: Dict[str, Dict[str, Any]] = {
         "id": "carlsen",
         "name": "Magnus Carlsen (Style Clone)",
         "avatar": "🐐",
-        "description": "Style clone from 11,013 real Lichess games: universal openings (1.e4/1.d4/1.c4/1.Nf3 + Modern setups), fast kingside castling, and relentless endgame grinding — wins even from worse positions.",
+        "description": "Style clone from 7,816 real elite OTB games (2001-2026: WCh cycles, Candidates, super-tournaments): 1.e4/1.d4/1.c4/1.Nf3, open Sicilians and Rossolimo as White, both e5/c5 as Black, and relentless endgame grinding — wins even from worse positions.",
         "preferred_gambits": [],
         "default_depth": 4,
         "weights": EvalWeights(
@@ -47,6 +48,38 @@ BOT_PERSONALITIES: Dict[str, Dict[str, Any]] = {
             passed_pawn_weight=32.0,
             pawn_structure_weight=-16.0,
             gambit_aggression=1.0
+        )
+    },
+    # v1.19: Garry Kasparov — style clone from his real OTB games (2,127 standard
+    # games, 1976-2021, user-supplied corpus). Position-keyed opening book
+    # (app/engine/kasparov_book.json): d4/e4 attacks as White, Najdorf Sicilian
+    # and Nf6/KID structures as Black. Runs on the Gen-6 trained weights
+    # (weights/trained_kasparov.json) — the most aggressive profile in the roster.
+    "kasparov": {
+        "id": "kasparov",
+        "name": "Garry Kasparov (Style Clone)",
+        "avatar": "\u2654",
+        "description": "Style clone from 2,127 real OTB games (1976-2021): 1.d4/1.e4 attacks as White, the Najdorf Sicilian as Black, and the most aggressive Gen-6 weights in the roster (king_attack 29.3, gambit_aggression 1.7).",
+        "preferred_gambits": [],
+        "default_depth": 4,
+        "weights": EvalWeights(
+            name="Garry Kasparov",
+            pawn_val=111.4,
+            knight_val=360.0,
+            bishop_val=370.0,
+            rook_val=505.0,
+            queen_val=915.0,
+            pst_weight=1.0,
+            mobility_weight=9.6,
+            center_control_weight=20.9,
+            king_attack_weight=29.3,
+            king_safety_weight=15.5,
+            development_weight=17.1,
+            open_file_weight=15.2,
+            bishop_pair_weight=47.9,
+            passed_pawn_weight=24.9,
+            pawn_structure_weight=-10.4,
+            gambit_aggression=1.7
         )
     },
     # v1.11: Stockfish 17 — the real UCI engine as a separate GPL process.
@@ -112,6 +145,7 @@ BOT_PERSONALITIES: Dict[str, Dict[str, Any]] = {
         "id": "fischer",
         "name": "Bobby Fischer (All-Time Great)",
         "avatar": "\u265e",
+        "avatar_url": "/static/avatars/fischer.png",
         "description": "Vendored FischerBot (MIT): openings from 731 of his real games with citations to the exact game, then its own engine, then a style model trained on his decisions that never overrides tactics. Era dial: age 13 (1956) to World Champion (1972).",
         "preferred_gambits": [],
         "default_depth": 4,
@@ -233,6 +267,11 @@ class ChessBot:
                 carlsen_uci = find_carlsen_continuation(move_history_uci)
                 if carlsen_uci:
                     book_move_uci, matched_gambit_name = carlsen_uci, "Carlsen Repertoire"
+            elif self.personality_id == "kasparov":
+                # v1.19: Position-keyed repertoire book built from Kasparov's real games
+                kasparov_uci = find_kasparov_continuation(move_history_uci)
+                if kasparov_uci:
+                    book_move_uci, matched_gambit_name = kasparov_uci, "Kasparov Repertoire"
             if not book_move_uci:
                 book_move_uci, matched_gambit_name = find_gambit_continuation_with_name(
                     move_history_uci, self.preferred_gambit_id

@@ -1296,7 +1296,9 @@ body[data-ui="light"] .board-section { box-shadow: 0 2px 10px rgba(20,30,50,.06)
 // Championship roster (v1.8): tournament_championship/ (1222 games, double round-robin)
 // ranked all six styles — bottom-3 are retired from the website UI. They remain in the
 // engine internals (weights/book lookups) so offline tools and tests keep working.
-window.RETIRED_BOTS = ['alien_gambit', 'tal', 'rosen_trap', 'morphy', 'kasparov'];
+// v1.19.1: kasparov is back on the website roster (style clone + real-game book) —
+// do NOT list active bots here; the filter silently hides them from every UI path.
+window.RETIRED_BOTS = ['alien_gambit', 'tal', 'rosen_trap', 'morphy'];
 
 /**
  * Self-contained Client-Side Chess Engine, Gambit Book, Evaluator, Trainer & Reviewer.
@@ -4746,8 +4748,8 @@ window.onload = () => {
          letter-spacing:0.4px; color:#8b949e; background:rgba(33,38,45,0.85);
          border:1px solid #30363d; border-radius:999px; padding:4px 12px;
          pointer-events:none; user-select:none; box-shadow:0 2px 8px rgba(0,0,0,0.35);"
-         title="Gambit Master — league-trained bots, game review, theme system, SF17 strength dial, new bot: Garry Kasparov (real-game repertoire book), Magnus book rebuilt from 7,816 elite OTB games, photo avatar, Maia black-side fix (v1.19)">
-        ♟️ Gambit Master · v1.19
+         title="Gambit Master — league-trained bots, game review, theme system, SF17 strength dial, new bot: Garry Kasparov (real-game repertoire book), Magnus book rebuilt from 7,816 elite OTB games, photo avatar, Maia black-side fix (v1.19.1)">
+        ♟️ Gambit Master · v1.19.1
     </div>
     <script>
         // v1.14: Theme system wiring — board theme / piece set / UI mode

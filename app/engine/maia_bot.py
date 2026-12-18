@@ -82,7 +82,13 @@ def _tokenize_board(board: chess.Board) -> np.ndarray:
         if piece is None:
             continue
         idx = (sq ^ 56) if flip else sq
-        color_swapped = (piece.color != chess.WHITE) if flip else (piece.color == chess.BLACK)
+        # v1.19 fix: in the mirrored (black-to-move) view the squares are flipped,
+        # so piece colors must ALSO swap — black pieces become "white" tokens and
+        # vice versa, exactly like chess.Board.mirror(). The old condition was a
+        # no-op (both branches tested piece.color == chess.BLACK), which encoded
+        # black pieces as black tokens on white squares -> a position the model
+        # never saw -> near-uniform logits -> Maia played ~random as Black.
+        color_swapped = (piece.color == chess.WHITE) if flip else (piece.color == chess.BLACK)
         token = _PIECE_NUM[piece.piece_type] + (6 if color_swapped else 0)
         t[idx * 12 + token - 1] = 1.0
     return t

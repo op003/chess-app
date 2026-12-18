@@ -33,15 +33,15 @@ class TestServerAPI(unittest.TestCase):
         res = get_personalities()
         self.assertIn("personalities", res)
         p_ids = [p["id"] for p in res["personalities"]]
-        # v1.17: roster = the final four + Bobby Fischer
+        # v1.19: roster = the final four + Bobby Fischer + Garry Kasparov
         self.assertIn("trained", p_ids)
         self.assertIn("carlsen", p_ids)
         self.assertIn("maia3", p_ids)
         self.assertIn("stockfish", p_ids)
         self.assertIn("fischer", p_ids)
+        self.assertIn("kasparov", p_ids)
         self.assertNotIn("morphy", p_ids)
-        self.assertNotIn("kasparov", p_ids)
-        self.assertEqual(len(p_ids), 5)
+        self.assertEqual(len(p_ids), 6)
 
     def test_bot_move(self):
         req = MoveRequest(

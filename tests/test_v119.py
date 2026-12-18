@@ -174,5 +174,27 @@ class MaiaBlackSideRegressionTest(unittest.TestCase):
         self.assertIn(scored[0][1], {"e7e5", "c7c5", "d7d5"})
 
 
+class KasparovUiTest(unittest.TestCase):
+    """v1.19.1 regression: the JS RETIRED_BOTS filter silently hides any id it
+    contains from the personality dropdown, offline fallback and bot card —
+    kasparov was left there from its v1.16 retirement, so v1.19 shipped with
+    the bot invisible in the UI even though the API served it."""
+
+    def _html(self) -> str:
+        import os
+        path = os.path.join(os.path.dirname(__file__), "..", "app", "static", "index.html")
+        with open(path, encoding="utf-8") as f:
+            return f.read()
+
+    def test_kasparov_not_in_retired_filter(self):
+        self.assertIn("window.RETIRED_BOTS = ['alien_gambit', 'tal', 'rosen_trap', 'morphy'];",
+                      self._html())
+
+    def test_kasparov_option_present(self):
+        html = self._html()
+        self.assertIn('option value="kasparov"', html)
+        self.assertIn('id: "kasparov"', html)  # offline fallback entry
+
+
 if __name__ == "__main__":
     unittest.main()

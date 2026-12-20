@@ -580,7 +580,69 @@ def find_carlsen_continuation(played_moves: List[str], max_plies: int = 16) -> O
     return random.choices(moves_list, weights=weights, k=1)[0]
 
 
-# ==================== KASPAROV REPERTOIRE BOOK (position-keyed, v1.19) ====================
+# ==================== TAL REPERTOIRE BOOK (position-keyed, v1.20) ====================
+# Built from Mikhail Tal's real OTB games (user-supplied corpus: 2,431 standard
+# games, 1952-1992). Same format/build as the Carlsen/Kasparov books: within the
+# first 16 plies, record the move Tal chose in every position on his turn, keep
+# positions seen >= 2 games, sample weighted by frequency at lookup time.
+# Career shape the book reproduces: 1.e4 (753) > Nf3 > d4 as White; Sicilian
+# (c5, 304) vs 1.e4 and Nf6 (335) vs 1.d4 as Black; classical open Sicilians.
+_TAL_BOOK_PATH = _os.path.join(_os.path.dirname(__file__), "tal_book.json")
+_tal_book: Optional[dict] = None
+
+
+def _load_tal_book() -> dict:
+    global _tal_book
+    if _tal_book is None:
+        try:
+            with open(_TAL_BOOK_PATH, "r") as f:
+                _tal_book = _json.load(f)
+        except Exception:
+            _tal_book = {}
+    return _tal_book
+
+
+def find_tal_continuation(played_moves: List[str], max_plies: int = 16) -> Optional[str]:
+    """
+    Position-keyed book from Tal's real games. Returns a UCI move for the current
+    position (sampled among his actual choices, weighted by frequency), or None when
+    the position is outside the book (or the history is illegal/unavailable).
+    Mirrors find_carlsen_continuation / find_kasparov_continuation.
+    """
+    try:
+        import chess
+    except Exception:
+        return None
+    book = _load_tal_book()
+    if not book or len(played_moves) > max_plies:
+        return None
+    board = chess.Board()
+    for uci in played_moves:
+        try:
+            mv = chess.Move.from_uci(uci)
+        except Exception:
+            return None
+        if mv not in board.legal_moves:
+            return None
+        board.push(mv)
+    key = " ".join(board.fen().split()[:4])
+    entry = book.get(key)
+    if not entry:
+        return None
+    candidates = entry.get("alt") or {entry.get("move", ""): entry.get("n", 1)}
+    legal = {}
+    for uci, n in candidates.items():
+        try:
+            mv = chess.Move.from_uci(uci)
+        except Exception:
+            continue
+        if mv in board.legal_moves:
+            legal[uci] = n
+    if not legal:
+        return None
+    moves_list = list(legal.keys())
+    weights = [max(1, int(n)) for n in legal.values()]
+    return random.choices(moves_list, weights=weights, k=1)[0]
 # Built from Garry Kasparov's real OTB games (user-supplied corpus: 2,127 standard
 # games, 1976-2021). Same format/build as the Carlsen book: within the first 16
 # plies, record the move Kasparov chose in every position on his turn, keep

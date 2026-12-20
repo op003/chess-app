@@ -16,8 +16,10 @@ from app.engine.bot import BOT_PERSONALITIES
 from app.engine.openings import (
     _load_carlsen_book,
     _load_kasparov_book,
+    _load_tal_book,
     find_carlsen_continuation,
     find_kasparov_continuation,
+    find_tal_continuation,
 )
 from app.engine.maia_bot import _move_index, _tokenize_board
 from app.server import WEBSITE_ROSTER, get_or_create_bot
@@ -187,13 +189,78 @@ class KasparovUiTest(unittest.TestCase):
             return f.read()
 
     def test_kasparov_not_in_retired_filter(self):
-        self.assertIn("window.RETIRED_BOTS = ['alien_gambit', 'tal', 'rosen_trap', 'morphy'];",
+        # v1.20: tal removed from the filter too — neither legend may be listed here
+        self.assertIn("window.RETIRED_BOTS = ['alien_gambit', 'rosen_trap', 'morphy'];",
                       self._html())
 
     def test_kasparov_option_present(self):
         html = self._html()
         self.assertIn('option value="kasparov"', html)
         self.assertIn('id: "kasparov"', html)  # offline fallback entry
+
+    def test_tal_option_present(self):
+        html = self._html()
+        self.assertIn('option value="tal"', html)
+        self.assertIn('id: "tal"', html)  # offline fallback entry
+
+
+class TalBotTest(unittest.TestCase):
+    """v1.20: Mikhail Tal — style clone + position-keyed repertoire book."""
+
+    def test_in_roster_and_personalities(self):
+        self.assertIn("tal", WEBSITE_ROSTER)
+        self.assertIn("tal", BOT_PERSONALITIES)
+        p = BOT_PERSONALITIES["tal"]
+        self.assertEqual(p["avatar"], "\u265d")
+        self.assertEqual(p["avatar_url"], "/static/avatars/tal.png")
+        w = p["weights"]
+        self.assertEqual(w.king_attack_weight, 38.0)
+        self.assertEqual(w.gambit_aggression, 2.4)
+
+    def test_book_loaded_from_real_games(self):
+        book = _load_tal_book()
+        self.assertGreater(len(book), 1500)  # 1,562 entries from 2,431 games
+        start = _key(chess.Board())
+        self.assertIn(start, book)
+        # Career argmax first move: 1.e4 (753 games) ahead of Nf3 (168) / d4 (161)
+        self.assertEqual(book[start]["move"], "e2e4")
+        self.assertGreater(book[start]["alt"]["g1f3"], 100)
+
+    def test_sicilian_as_black(self):
+        # vs 1.e4 his argmax reply is the Sicilian (304 games)
+        b = chess.Board()
+        b.push_uci("e2e4")
+        self.assertEqual(_load_tal_book()[_key(b)]["move"], "c7c5")
+
+    def test_continuation_returns_legal_book_moves(self):
+        for line in ([], ["e2e4"], ["d2d4"], ["e2e4", "c7c5", "g1f3", "d7d6"]):
+            uci = find_tal_continuation(line)
+            self.assertIsNotNone(uci, f"book miss on line {line}")
+            b = chess.Board()
+            for mv in line:
+                b.push_uci(mv)
+            self.assertIn(chess.Move.from_uci(uci), b.legal_moves)
+            key = _key(b)
+            self.assertIn(uci, _load_tal_book()[key]["alt"])
+
+    def test_bot_uses_repertoire_book(self):
+        bot = get_or_create_bot("tal")
+        self.assertIsNotNone(bot)
+        mv, info = bot.choose_move(chess.Board(), depth=2)
+        self.assertIsNotNone(mv)
+        start = _key(chess.Board())
+        self.assertIn(mv.uci(), _load_tal_book()[start]["alt"])
+        self.assertEqual(info.get("gambit_name"), "Tal Repertoire")
+
+    def test_avatar_file_served(self):
+        from fastapi.testclient import TestClient
+        from app.server import app
+
+        client = TestClient(app)
+        r = client.get("/static/avatars/tal.png")
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.headers["content-type"].startswith("image/"), True)
+        self.assertGreater(len(r.content), 10_000)
 
 
 if __name__ == "__main__":

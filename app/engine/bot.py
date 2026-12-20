@@ -5,7 +5,7 @@ from typing import Optional, Tuple, Dict, Any, List
 import chess
 from .evaluator import Evaluator, EvalWeights
 from .search import SearchEngine
-from .openings import GAMBITS, find_gambit_continuation_with_name, get_gambit_by_id, find_carlsen_continuation, find_kasparov_continuation
+from .openings import GAMBITS, find_gambit_continuation_with_name, get_gambit_by_id, find_carlsen_continuation, find_kasparov_continuation, find_tal_continuation
 
 BOT_PERSONALITIES: Dict[str, Dict[str, Any]] = {
     "trained": {
@@ -168,6 +168,40 @@ BOT_PERSONALITIES: Dict[str, Dict[str, Any]] = {
             pawn_structure_weight=-16.0,
             gambit_aggression=1.0
         )
+    },
+    # v1.20: Mikhail Tal — style clone from his real OTB games (2,431 standard
+    # games, 1952-1992, user-supplied corpus). Position-keyed opening book
+    # (app/engine/tal_book.json): 1.e4 and classical open Sicilians, Sicilian
+    # as Black. Preset weights from the pre-trained Tal profile: the most
+    # fearless evaluation in the roster (king_attack 38, gambit_aggression 2.4,
+    # king_safety 14) — the Magician from Riga.
+    "tal": {
+        "id": "tal",
+        "name": "Mikhail Tal (Style Clone)",
+        "avatar": "\u265d",
+        "avatar_url": "/static/avatars/tal.png",
+        "description": "Style clone from 2,431 real OTB games (1952-1992): 1.e4 and classical open Sicilians as White, the Sicilian as Black, and the most fearless weights in the roster (king_attack 38, gambit_aggression 2.4) — the Magician from Riga.",
+        "preferred_gambits": [],
+        "default_depth": 4,
+        "weights": EvalWeights(
+            name="Mikhail Tal",
+            pawn_val=90.0,
+            knight_val=330.0,
+            bishop_val=345.0,
+            rook_val=490.0,
+            queen_val=920.0,
+            pst_weight=1.0,
+            mobility_weight=14.0,
+            center_control_weight=18.0,
+            king_attack_weight=38.0,
+            king_safety_weight=14.0,
+            development_weight=22.0,
+            open_file_weight=20.0,
+            bishop_pair_weight=50.0,
+            passed_pawn_weight=25.0,
+            pawn_structure_weight=-12.0,
+            gambit_aggression=2.4
+        )
     }
 }
 
@@ -272,6 +306,11 @@ class ChessBot:
                 kasparov_uci = find_kasparov_continuation(move_history_uci)
                 if kasparov_uci:
                     book_move_uci, matched_gambit_name = kasparov_uci, "Kasparov Repertoire"
+            elif self.personality_id == "tal":
+                # v1.20: Position-keyed repertoire book built from Tal's real games
+                tal_uci = find_tal_continuation(move_history_uci)
+                if tal_uci:
+                    book_move_uci, matched_gambit_name = tal_uci, "Tal Repertoire"
             if not book_move_uci:
                 book_move_uci, matched_gambit_name = find_gambit_continuation_with_name(
                     move_history_uci, self.preferred_gambit_id

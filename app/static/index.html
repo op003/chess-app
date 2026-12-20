@@ -1088,6 +1088,7 @@ body[data-ui="light"] .board-section { box-shadow: 0 2px 10px rgba(20,30,50,.06)
                         <option value="trained">&#129302; Custom Trained Bot (Champion)</option>
                         <option value="carlsen">&#128025; Magnus Carlsen (Style Clone)</option>
                         <option value="kasparov">&#9812; Garry Kasparov (Style Clone)</option>
+                        <option value="tal">&#9821; Mikhail Tal (Style Clone)</option>
                         <option value="fischer">&#9822; Bobby Fischer (All-Time Great)</option>
                         <option value="maia3">&#129504; Maia-3 (Human-like AI)</option>
                         <option value="stockfish">&#9822; Stockfish 17 (Engine)</option>
@@ -1298,7 +1299,7 @@ body[data-ui="light"] .board-section { box-shadow: 0 2px 10px rgba(20,30,50,.06)
 // engine internals (weights/book lookups) so offline tools and tests keep working.
 // v1.19.1: kasparov is back on the website roster (style clone + real-game book) —
 // do NOT list active bots here; the filter silently hides them from every UI path.
-window.RETIRED_BOTS = ['alien_gambit', 'tal', 'rosen_trap', 'morphy'];
+window.RETIRED_BOTS = ['alien_gambit', 'rosen_trap', 'morphy'];
 
 /**
  * Self-contained Client-Side Chess Engine, Gambit Book, Evaluator, Trainer & Reviewer.
@@ -1533,6 +1534,13 @@ const FALLBACK_PERSONALITIES = [
         preferred_gambits: [],
         default_depth: 4,
         weights: { ...DEFAULT_WEIGHTS, name: "Garry Kasparov", pawn_val: 111.4, knight_val: 360, bishop_val: 370, rook_val: 505, queen_val: 915, mobility_weight: 9.6, center_control_weight: 20.9, king_attack_weight: 29.3, king_safety_weight: 15.5, development_weight: 17.1, open_file_weight: 15.2, bishop_pair_weight: 47.9, passed_pawn_weight: 24.9, pawn_structure_weight: -10.4, gambit_aggression: 1.7 }
+    },
+    {
+        id: "tal", name: "Mikhail Tal (Style Clone)", avatar: "♝",
+        description: "Style clone from 2,431 real OTB games (1952-1992): 1.e4 and classical open Sicilians as White, the Sicilian as Black, and the most fearless weights in the roster (king_attack 38, gambit_aggression 2.4) — the Magician from Riga.",
+        preferred_gambits: [],
+        default_depth: 4,
+        weights: { ...DEFAULT_WEIGHTS, name: "Mikhail Tal", pawn_val: 90, knight_val: 330, bishop_val: 345, rook_val: 490, queen_val: 920, mobility_weight: 14, center_control_weight: 18, king_attack_weight: 38, king_safety_weight: 14, development_weight: 22, open_file_weight: 20, bishop_pair_weight: 50, passed_pawn_weight: 25, pawn_structure_weight: -12, gambit_aggression: 2.4 }
     },
     {
         id: "stockfish", name: "Stockfish 17 (Engine)", avatar: "♞",
@@ -4748,8 +4756,8 @@ window.onload = () => {
          letter-spacing:0.4px; color:#8b949e; background:rgba(33,38,45,0.85);
          border:1px solid #30363d; border-radius:999px; padding:4px 12px;
          pointer-events:none; user-select:none; box-shadow:0 2px 8px rgba(0,0,0,0.35);"
-         title="Gambit Master — league-trained bots, game review, theme system, SF17 strength dial, new bot: Garry Kasparov (real-game repertoire book), Magnus book rebuilt from 7,816 elite OTB games, photo avatar, Maia black-side fix (v1.19.1)">
-        ♟️ Gambit Master · v1.19.1
+         title="Gambit Master — league-trained bots, game review, theme system, SF17 strength dial, new bots: Garry Kasparov + Mikhail Tal (real-game repertoire books, photo avatars), Magnus book from 7,816 elite OTB games, Maia black-side fix (v1.20)">
+        ♟️ Gambit Master · v1.20
     </div>
     <script>
         // v1.14: Theme system wiring — board theme / piece set / UI mode

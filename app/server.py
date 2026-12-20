@@ -142,8 +142,9 @@ def get_single_gambit(gambit_id: str):
 # ranked all six styles 1-6. Bottom-3 (rosen_trap, tal, alien_gambit) are retired from
 # the website roster; they stay in BOT_PERSONALITIES for training gates and arena runs.
 # v1.11: + Stockfish 17 (real UCI engine, GPL, separate process).
-# v1.19: + Garry Kasparov (style clone from 2,127 real OTB games + repertoire book) = 7 bots.
-WEBSITE_ROSTER = ("trained", "carlsen", "kasparov", "maia3", "stockfish", "fischer")
+# v1.19: + Garry Kasparov (style clone from 2,127 real OTB games + repertoire book).
+# v1.20: + Mikhail Tal (style clone from 2,431 real OTB games + repertoire book) = 7 bots.
+WEBSITE_ROSTER = ("trained", "carlsen", "kasparov", "tal", "maia3", "stockfish", "fischer")
 
 
 @app.get("/api/health/maia3")

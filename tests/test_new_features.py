@@ -92,8 +92,8 @@ class TestArenaModule(unittest.TestCase):
         seed_ids = [s["id"] for s in seeds]
         self.assertIn("alien_gambit", seed_ids)
         self.assertGreaterEqual(len(seeds), 6)
-        # v1.19: roster is the final four + Bobby Fischer + Garry Kasparov
-        self.assertEqual(len(arena.BOT_PERSONALITIES), 6)
+        # v1.20: roster is the final four + Fischer + Kasparov + Tal
+        self.assertEqual(len(arena.BOT_PERSONALITIES), 7)
         stats = arena.new_stats()
         self.assertEqual(set(stats.keys()), set(arena.BOT_PERSONALITIES.keys()))
 
@@ -136,14 +136,14 @@ class TestPerPersonalityWeights(unittest.TestCase):
         from app.server import get_personalities
         result = get_personalities()
         ids = [p["id"] for p in result["personalities"]]
-        # v1.19: roster = the final four + Fischer + Kasparov (baseline bots retired)
+        # v1.20: roster = the final four + Fischer + Kasparov + Tal (baseline bots retired)
         self.assertIn("trained", ids)
         self.assertIn("carlsen", ids)
         self.assertIn("maia3", ids)
         self.assertIn("stockfish", ids)
         self.assertIn("kasparov", ids)
+        self.assertIn("tal", ids)
         self.assertNotIn("alien_gambit", ids)
-        self.assertNotIn("tal", ids)
         self.assertNotIn("rosen_trap", ids)
         self.assertNotIn("morphy", ids)
         for p in result["personalities"]:

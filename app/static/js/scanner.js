@@ -70,8 +70,83 @@
     const TYPES = ['K', 'Q', 'R', 'B', 'N', 'P', 'k', 'q', 'r', 'b', 'n', 'p'];
     const TPL_SIZE = 24;          // template resolution (24x24 gray)
     const PATCH_SIZE = 32;        // sampling resolution per square
+    const MATCH_MIN = 0.40;       // v1.21.1: NCC floor for "this square holds a piece"
 
-    let templates = null;         // [{char, data: Float32Array normalized}]
+    // v1.21.1 fix: the v1.12 Unicode-glyph templates could not match the bold
+    // modern skins (chess.com "neo", lichess) — pieces were detected but every
+    // classification was wrong, so the FEN never validated and the scanner read
+    // 0/32 pieces. The default bank is now REAL piece art composited onto each
+    // scanned square's own background gray: chess.com "neo" + wikipedia
+    // "cburnett", vendored under /static/js/scanner_pieces/.
+    const BANKS = ['neo', 'cburnett'];
+    const BANK_FILE = {
+        K: 'wK', Q: 'wQ', R: 'wR', B: 'wB', N: 'wN', P: 'wP',
+        k: 'bK', q: 'bQ', r: 'bR', b: 'bB', n: 'bN', p: 'bP',
+    };
+    const bankImgs = {};          // bank -> char -> Image (32x32)
+
+    function loadPieceImg(url) {
+        return new Promise(res => {
+            const i = new Image();
+            i.onload = () => res(i);
+            i.onerror = () => res(null);
+            i.src = url;
+        });
+    }
+
+    async function buildDefaultTemplates() {
+        if (Object.keys(bankImgs).length) return;
+        const jobs = [];
+        for (const bank of BANKS) {
+            bankImgs[bank] = {};
+            for (const ch of TYPES) {
+                jobs.push(loadPieceImg(`/static/js/scanner_pieces/${bank}/${BANK_FILE[ch]}.png`)
+                    .then(img => { if (img) bankImgs[bank][ch] = img; }));
+            }
+        }
+        await Promise.all(jobs);
+    }
+
+    // composited-template cache: key = bank|char|bgLevel -> Float32Array(576)
+    const tplCache = new Map();
+
+    function bgLevel(bg) {
+        return Math.max(0, Math.min(255, Math.round(bg / 32) * 32));
+    }
+
+    function compositeTemplate(bank, ch, level) {
+        const key = bank + '|' + ch + '|' + level;
+        let v = tplCache.get(key);
+        if (v) return v;
+        const img = bankImgs[bank] && bankImgs[bank][ch];
+        if (!img) return glyphVector(ch, level);   // offline fallback
+        const c = document.createElement('canvas');
+        c.width = c.height = PATCH_SIZE;
+        const ctx = c.getContext('2d', { willReadFrequently: true });
+        ctx.fillStyle = `rgb(${level},${level},${level})`;
+        ctx.fillRect(0, 0, PATCH_SIZE, PATCH_SIZE);
+        ctx.drawImage(img, 0, 0, PATCH_SIZE, PATCH_SIZE);
+        v = normalize(downsample(toGray(ctx.getImageData(0, 0, PATCH_SIZE, PATCH_SIZE).data)));
+        tplCache.set(key, v);
+        return v;
+    }
+
+    // last-resort bank (file:// or missing PNGs): rendered Unicode glyphs
+    let glyphBank = null;
+    function glyphVector(ch, level) {
+        if (!glyphBank) glyphBank = {};
+        if (!glyphBank[ch]) glyphBank[ch] = {};
+        if (glyphBank[ch][level]) return glyphBank[ch][level];
+        const c = document.createElement('canvas');
+        c.width = c.height = PATCH_SIZE;
+        const ctx = c.getContext('2d', { willReadFrequently: true });
+        ctx.fillStyle = `rgb(${level},${level},${level})`;
+        ctx.fillRect(0, 0, PATCH_SIZE, PATCH_SIZE);
+        renderGlyph(ctx, PIECE_CHARS[ch], PATCH_SIZE / 2, PATCH_SIZE / 2 + 1, PATCH_SIZE, ch === ch.toLowerCase());
+        const v = normalize(downsample(toGray(ctx.getImageData(0, 0, PATCH_SIZE, PATCH_SIZE).data)));
+        glyphBank[ch][level] = v;
+        return v;
+    }
 
     function renderGlyph(ctx, char, x, y, size, dark) {
         ctx.font = `${Math.floor(size * 0.92)}px "Segoe UI Symbol", "Noto Sans Symbols 2", serif`;
@@ -82,23 +157,6 @@
         ctx.lineWidth = Math.max(1.2, size * 0.05);
         ctx.strokeText(char, x, y);
         ctx.fillText(char, x, y);
-    }
-
-    function buildDefaultTemplates() {
-        templates = [];
-        for (const char of TYPES) {
-            const dark = char === char.toLowerCase();
-            for (const bg of ['#f0d9b5', '#b58863']) {   // classic light/dark squares
-                const c = document.createElement('canvas');
-                c.width = c.height = TPL_SIZE;
-                const ctx = c.getContext('2d', { willReadFrequently: true });
-                ctx.fillStyle = bg;
-                ctx.fillRect(0, 0, TPL_SIZE, TPL_SIZE);
-                renderGlyph(ctx, PIECE_CHARS[char], TPL_SIZE / 2, TPL_SIZE / 2 + 1, TPL_SIZE, dark);
-                const d = ctx.getImageData(0, 0, TPL_SIZE, TPL_SIZE).data;
-                templates.push({ char, data: normalize(toGray(d)) });
-            }
-        }
     }
 
     function toGray(imgData) {
@@ -207,7 +265,7 @@
             S.canvas.height = S.mediaH;
             S.work = document.createElement('canvas');
             S.work.width = S.work.height = PATCH_SIZE;
-            buildDefaultTemplates();
+            await buildDefaultTemplates();
             await decodeTaught();
             S.running = true;
             $('scan-calib-hint').style.display = 'block';
@@ -273,42 +331,32 @@
         for (let i = 0; i < g.length; i++) {
             g[i] = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2];
         }
-        return g;
-    }
-
-    function squareStats(g) {
-        // background = border ring (outer 15%), piece = inner 50%
-        const n = PATCH_SIZE, inner0 = Math.floor(n * 0.25), inner1 = Math.ceil(n * 0.75);
+        // background = border ring (outer ~19%)
+        const n = PATCH_SIZE, ring = Math.floor(n * 0.19);
         let bgSum = 0, bgN = 0;
         for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-            if (x < inner0 || x >= inner1 || y < inner0 || y >= inner1) { bgSum += g[y * n + x]; bgN++; }
+            if (x < ring || x >= n - ring || y < ring || y >= n - ring) { bgSum += g[y * n + x]; bgN++; }
         }
-        const bg = bgSum / bgN;
-        let diffN = 0, diffSum = 0, maxDiff = 0;
-        for (let y = inner0; y < inner1; y++) for (let x = inner0; x < inner1; x++) {
-            const d = Math.abs(g[y * n + x] - bg);
-            if (d > 38) { diffN++; diffSum += d; if (d > maxDiff) maxDiff = d; }
-        }
-        const innerN = (inner1 - inner0) * (inner1 - inner0);
-        return { bg, ratio: diffN / innerN, contrast: diffN ? diffSum / diffN : 0, maxDiff };
-    }
-
-    function patchVector(g, bg) {
-        // normalized after background suppression (bg flattening improves NCC)
-        const v = new Float32Array(g.length);
-        for (let i = 0; i < g.length; i++) v[i] = Math.max(0, Math.abs(g[i] - bg));
-        return normalize(v);
+        return { g, bg: bgSum / bgN };
     }
 
     function classify(grid32, bg) {
-        const v = patchVector(grid32, bg);
-        const low = normalize(downsample(v));
+        // raw square vector vs art templates composited on this square's own
+        // background level (NCC normalizes brightness/contrast per side)
+        const low = normalize(downsample(grid32));
+        const level = bgLevel(bg);
         let best = { char: null, score: -1 };
-        const bank = [];
-        if (templates) for (const t of templates) bank.push(t);
-        if (taughtVectors) for (const t of taughtVectors) if (t.data) bank.push({ char: t.char, data: t.data });
-        for (const t of bank) {
-            const s = ncc(low, normalize(downsample(t.data)));
+        for (const bank of BANKS) {
+            for (const ch of TYPES) {
+                const t = compositeTemplate(bank, ch, level);
+                if (!t) continue;
+                const s = ncc(low, t);
+                if (s > best.score) best = { char: ch, score: s };
+            }
+        }
+        // taught templates are raw screen crops — same domain as the square vector
+        if (taughtVectors) for (const t of taughtVectors) if (t.data) {
+            const s = ncc(low, t.data);
             if (s > best.score) best = { char: t.char, score: s };
         }
         return best;
@@ -336,13 +384,12 @@
                 // orientation: white at bottom => detection row 0 is rank 8
                 const sx = S.rect.x + col * (S.rect.w / 8);
                 const sy = S.rect.y + row * (S.rect.h / 8);
-                const g = readSquare(sx, sy);
-                const st = squareStats(g);
+                const { g, bg } = readSquare(sx, sy);
+                const c = classify(g, bg);
                 let ch = '.';
-                if (st.ratio > 0.10 && st.contrast > 45 && st.maxDiff > 70) {
-                    const c = classify(g, st.bg);
-                    if (c.char && c.score > 0.25) { ch = c.char; passBest = Math.max(passBest, c.score); }
-                }
+                // v1.21.1: no pre-gate — every square is classified directly;
+                // empty squares score well below MATCH_MIN (verified 0 FP)
+                if (c.char && c.score > MATCH_MIN) { ch = c.char; passBest = Math.max(passBest, c.score); }
                 cells.push(ch);
             }
             rows.push(cells);

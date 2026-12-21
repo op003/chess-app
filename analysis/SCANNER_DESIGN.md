@@ -1,4 +1,4 @@
-> **REMOVED in v1.15** — Live Scan feature was removed from the app (user decision, 2026-11-25). This document is kept as historical design reference only; scanner.js, its UI, CSS and tests no longer exist.
+> **RESTORED in v1.21** (user request, mobile edition): screenshot mode only — the desktop getDisplayMedia live loop stays retired — and the analysis brain is now **FischerBot** (era World Champion 1972) instead of Stockfish 17. Share Room remains unimplemented (as scoped in v1.12).
 
 # ดีไซน์: Real-time Board Scanner + Share Room (วางแผนไว้ ยังไม่สร้าง)
 

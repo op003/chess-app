@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Gambit Master - Top Style Chess &amp; AI Training Lab</title>
+    <meta name="theme-color" content="#0d1117">
+    <link rel="manifest" href="/static/manifest.webmanifest">
     <style>
 :root {
     --bg-main: #0e1117;
@@ -1602,6 +1604,13 @@ const FALLBACK_PERSONALITIES = [
         preferred_gambits: [],
         default_depth: 4,
         weights: { ...DEFAULT_WEIGHTS, name: "Mikhail Tal", pawn_val: 90, knight_val: 330, bishop_val: 345, rook_val: 490, queen_val: 920, mobility_weight: 14, center_control_weight: 18, king_attack_weight: 38, king_safety_weight: 14, development_weight: 22, open_file_weight: 20, bishop_pair_weight: 50, passed_pawn_weight: 25, pawn_structure_weight: -12, gambit_aggression: 2.4 }
+    },
+    {
+        id: "fischer", name: "Bobby Fischer (All-Time Great)", avatar: "♞",
+        description: "Vendored FischerBot (MIT): openings from his real games with citations, then its own engine, then a style model that never overrides tactics. Era dial offline falls back to the embedded JS engine with his preset weights.",
+        preferred_gambits: [],
+        default_depth: 4,
+        weights: { ...DEFAULT_WEIGHTS, name: "Bobby Fischer", pawn_val: 100, knight_val: 320, bishop_val: 330, rook_val: 500, queen_val: 900, mobility_weight: 10, center_control_weight: 18, king_attack_weight: 14, king_safety_weight: 26, development_weight: 20, open_file_weight: 16, bishop_pair_weight: 40, passed_pawn_weight: 32, pawn_structure_weight: -16, gambit_aggression: 1.0 }
     },
     {
         id: "stockfish", name: "Stockfish 17 (Engine)", avatar: "♞",
@@ -4817,8 +4826,8 @@ window.onload = () => {
          letter-spacing:0.4px; color:#8b949e; background:rgba(33,38,45,0.85);
          border:1px solid #30363d; border-radius:999px; padding:4px 12px;
          pointer-events:none; user-select:none; box-shadow:0 2px 8px rgba(0,0,0,0.35);"
-         title="Gambit Master — league-trained bots, game review, theme system, new bots: Garry Kasparov + Mikhail Tal (real-game books, photo avatars), Live Scan mobile edition with FischerBot brain — scanner skin fix (v1.21.1)">
-        ♟️ Gambit Master · v1.21.1
+         title="Gambit Master — league-trained bots, game review, theme system, legends Kasparov/Tal/Fischer/Carlsen + Maia-3/SF17, Live Scan (FischerBot), FULL OFFLINE PLAY via PWA service worker (v1.22)">
+        ♟️ Gambit Master · v1.22
     </div>
     <script src="/static/js/scanner.js"></script>
     <script>
@@ -4830,6 +4839,20 @@ window.onload = () => {
             if (openBtn) openBtn.onclick = () => { modal.classList.add('active'); if (window.LiveScanner) window.LiveScanner.bindUI(); };
             if (closeBtn) closeBtn.onclick = () => modal.classList.remove('active');
             if (modal) modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.remove('active'); });
+        })();
+    </script>
+    <script>
+        // v1.22: PWA — register the offline service worker (root scope, served by FastAPI).
+        (function () {
+            if (!('serviceWorker' in navigator)) return;
+            const okProto = location.protocol === 'https:' ||
+                location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+            if (!okProto) return;
+            window.addEventListener('load', function () {
+                navigator.serviceWorker.register('/sw.js').catch(function (e) {
+                    console.warn('Service worker registration skipped:', e && e.message);
+                });
+            });
         })();
     </script>
     <script>

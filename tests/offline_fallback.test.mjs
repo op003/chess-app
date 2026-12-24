@@ -23,17 +23,18 @@ new Function(src + '\n;return window;')();
 const engine = globalThis.offlineEngine;
 check(typeof engine === 'object' && engine !== null, 'window.offlineEngine exists');
 
-// --- personalities (roster = championship top-3; bottom-3 retired from the UI) ---
+// --- personalities (roster = championship top-3 + Fischer/Kasparov/Tal; bottom-3 retired) ---
 const personalities = engine.getPersonalities();
 const ids = personalities.map(p => p.id);
-check(!ids.includes('alien_gambit') && !ids.includes('tal') && !ids.includes('rosen_trap')
-    && !ids.includes('morphy') && !ids.includes('kasparov'),
+check(!ids.includes('alien_gambit') && !ids.includes('rosen_trap') && !ids.includes('morphy'),
     `retired bots hidden from roster (got: ${ids.join(', ')})`);
 check(ids.includes('trained'), 'roster includes the champion (Custom Trained)');
 check(ids.includes('carlsen'), 'roster includes the Carlsen style clone');
 check(ids.includes('maia3'), 'roster includes the Maia-3 human-like bot');
 check(ids.includes('stockfish'), 'roster includes the Stockfish 17 engine bot');
 check(ids.includes('fischer'), 'roster includes the Bobby Fischer bot (v1.17)');
+check(ids.includes('kasparov'), 'roster includes the Kasparov style clone (v1.19)');
+check(ids.includes('tal'), 'roster includes the Tal style clone (v1.20)');
 const fallbackWeights = { weights: engine.getPersonalityWeights('retired_unknown_bot') };
 check(fallbackWeights.weights && typeof fallbackWeights.weights.gambit_aggression === 'number',
     'unknown personality id falls back to default weights (retired-safe)');

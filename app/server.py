@@ -576,3 +576,16 @@ def serve_index():
             "Cache-Control": "no-cache, must-revalidate",
         })
     return JSONResponse({"message": "Chess Server Running. Static UI not found."})
+
+
+@app.get("/sw.js")
+def service_worker():
+    """v1.22: PWA service worker — served at the ROOT so its scope covers the
+    whole site (caching navigations for full offline play)."""
+    sw_file = os.path.join(static_dir, "sw.js")
+    if os.path.exists(sw_file):
+        return FileResponse(sw_file, media_type="application/javascript", headers={
+            "Cache-Control": "no-cache",
+            "Service-Worker-Allowed": "/",
+        })
+    return JSONResponse({"message": "service worker not found"}, status_code=404)

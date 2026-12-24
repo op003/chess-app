@@ -1,6 +1,6 @@
 # ♟️ Gambit Master: Top Style Chess & AI Training Lab
 
-**v1.21.1** · Live (Vercel, auto-deploy on merge to `main`): **https://chess-app-virid-six.vercel.app** · FastAPI server + fully self-contained JS offline fallback engine
+**v1.22** · Live (Vercel, auto-deploy on merge to `main`): **https://chess-app-virid-six.vercel.app** · FastAPI server + fully self-contained JS offline fallback engine — **installable PWA: plays fully offline** (service worker caches the app shell; the embedded JS engine takes over bot moves when the API is unreachable)
 
 A feature-packed chess game built specifically for tactical gambit play, custom AI bot training — and playing against the greatest players of all time.
 

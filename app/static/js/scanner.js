@@ -426,6 +426,7 @@
         if (S.analyzing) return;
         S.analyzing = true;
         try {
+            if (navigator.onLine === false) throw new Error('offline');
             const res = await fetch('/api/bot/move', {
                 method: 'POST', headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ fen, moves: [], personality: 'fischer', era: 'world', depth: 6 })
@@ -439,11 +440,32 @@
                     $('scan-comment').textContent = d.comment || '';
                     updateEvalBar();
                     drawOverlay();
+                    S.analyzing = false;
+                    return;
                 }
             } else {
-                setStatus('FischerBot ตอบผิดพลาด (HTTP ' + res.status + ') — รอสักครู่แล้วลองใหม่อัตโนมัติ');
+                setStatus('FischerBot ตอบผิดพลาด (HTTP ' + res.status + ') — ลองโหมดออฟไลน์อัตโนมัติ');
             }
-        } catch (e) { setStatus('เชื่อมเซิร์ฟเวอร์ไม่ได้: ' + e.message + ' — จะลองใหม่อัตโนมัติ'); }
+        } catch (e) { /* fall through to the offline engine */ }
+        // v1.22: offline fallback — the embedded JS engine plays Fischer's preset
+        // weights when the server (FischerBot) is unreachable.
+        if (window.offlineEngine) {
+            try {
+                const d = window.offlineEngine.chooseMove(fen, [], 'fischer', null, 4);
+                if (d && d.move) {
+                    S.bestMove = { from: d.move.slice(0, 2), to: d.move.slice(2, 4), san: d.san, uci: d.move };
+                    S.evalCp = typeof d.eval_cp === 'number' ? d.eval_cp : null;
+                    $('scan-best').textContent = `♟ ${d.san} (${d.move})`;
+                    $('scan-comment').textContent = (d.comment || '') + ' — โหมดออฟไลน์ (JS engine)';
+                    updateEvalBar();
+                    drawOverlay();
+                    setStatus('ออฟไลน์ — ใช้เอนจิน JS ฝังตัวแทน FischerBot (เชื่อมเน็ตกลับมาเพื่อรับคำอ้างอิงเกมจริง)');
+                    S.analyzing = false;
+                    return;
+                }
+            } catch (e2) { /* keep the network error message below */ }
+        }
+        setStatus('เชื่อมเซิร์ฟเวอร์ไม่ได้: ลองโหลดภาพใหม่ หรือรีเฟรชหน้า (แคชออฟไลน์ยังเก็บแอปไว้ครบ)');
         S.analyzing = false;
     }
 

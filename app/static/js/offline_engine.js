@@ -5,9 +5,10 @@
  * instant SAN notation and local weight persistence.
  */
 
-// Championship roster (v1.8): bottom-3 styles retired from the website UI;
+// Championship roster: bottom-3 styles retired from the website UI;
 // weights/book lookups for them remain available internally.
-window.RETIRED_BOTS = ['alien_gambit', 'tal', 'rosen_trap', 'morphy', 'kasparov'];
+// v1.22: kasparov + tal are active roster bots again — do NOT list active bots here.
+window.RETIRED_BOTS = ['alien_gambit', 'rosen_trap', 'morphy'];
 
 const FALLBACK_GAMBITS = [
     {
@@ -242,6 +243,20 @@ const FALLBACK_PERSONALITIES = [
         preferred_gambits: [],
         default_depth: 4,
         weights: { ...DEFAULT_WEIGHTS, name: "Carlsen Style Clone", pawn_val: 100, knight_val: 320, bishop_val: 330, rook_val: 500, queen_val: 900, mobility_weight: 10, center_control_weight: 18, king_attack_weight: 14, king_safety_weight: 26, development_weight: 20, open_file_weight: 16, bishop_pair_weight: 40, passed_pawn_weight: 32, pawn_structure_weight: -16, gambit_aggression: 1.0 }
+    },
+    {
+        id: "kasparov", name: "Garry Kasparov (Style Clone)", avatar: "♔",
+        description: "Style clone from 2,127 real OTB games (1976-2021): 1.d4/1.e4 attacks as White, the Najdorf Sicilian as Black, and the most aggressive Gen-6 weights in the roster (king_attack 29.3, gambit_aggression 1.7).",
+        preferred_gambits: [],
+        default_depth: 4,
+        weights: { ...DEFAULT_WEIGHTS, name: "Garry Kasparov", pawn_val: 111.4, knight_val: 360, bishop_val: 370, rook_val: 505, queen_val: 915, mobility_weight: 9.6, center_control_weight: 20.9, king_attack_weight: 29.3, king_safety_weight: 15.5, development_weight: 17.1, open_file_weight: 15.2, bishop_pair_weight: 47.9, passed_pawn_weight: 24.9, pawn_structure_weight: -10.4, gambit_aggression: 1.7 }
+    },
+    {
+        id: "tal", name: "Mikhail Tal (Style Clone)", avatar: "♝",
+        description: "Style clone from 2,431 real OTB games (1952-1992): 1.e4 and classical open Sicilians as White, the Sicilian as Black, and the most fearless weights in the roster (king_attack 38, gambit_aggression 2.4) — the Magician from Riga.",
+        preferred_gambits: [],
+        default_depth: 4,
+        weights: { ...DEFAULT_WEIGHTS, name: "Mikhail Tal", pawn_val: 90, knight_val: 330, bishop_val: 345, rook_val: 490, queen_val: 920, mobility_weight: 14, center_control_weight: 18, king_attack_weight: 38, king_safety_weight: 14, development_weight: 22, open_file_weight: 20, bishop_pair_weight: 50, passed_pawn_weight: 25, pawn_structure_weight: -12, gambit_aggression: 2.4 }
     },
     {
         id: "maia3", name: "Maia-3 (Human-like AI)", avatar: "🧠",

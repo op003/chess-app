@@ -115,7 +115,7 @@ object BoardRecognitionStage {
         if (rows.size != 8) return null
         val expanded = rows[row].flatMap { ch ->
             if (ch.isDigit()) List(ch - '0') { '.' } else listOf(ch)
-        }
+        }.toMutableList()
         if (expanded.size != 8) return null
         expanded[column] = piece ?: '.'
         val out = StringBuilder()

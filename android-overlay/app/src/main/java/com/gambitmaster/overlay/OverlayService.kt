@@ -20,6 +20,7 @@ class OverlayService : Service() {
         const val EXTRA_PERSONALITY = "personality"
         const val EXTRA_FEN = "fen"
         const val EXTRA_ERA = "era"
+        const val EXTRA_ELO = "elo"
         private const val START_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
     }
 
@@ -32,15 +33,18 @@ class OverlayService : Service() {
         val personality = intent?.getStringExtra(EXTRA_PERSONALITY) ?: "trained"
         val fen = intent?.getStringExtra(EXTRA_FEN) ?: START_FEN
         val era = intent?.getStringExtra(EXTRA_ERA)
+        val elo = intent?.getFloatExtra(EXTRA_ELO, 0f)?.takeIf { it > 0 }
         if (FenValidator.validate(fen) != null) {
             status?.text = "FEN ไม่ถูกต้อง: ${FenValidator.validate(fen)}"
             return START_NOT_STICKY
         }
         status?.text = "กำลังวิเคราะห์..."
         serviceScope.launch {
-            runCatching { ApiClient().getBotMove(fen, personality, era = era) }
+            runCatching { ApiClient().getBotMove(fen, personality, era = era, elo = elo) }
                 .onSuccess { move ->
-                    status?.text = "${move.san}  ·  ${move.move}\nEval: ${move.evalCp / 100.0} pawns  ·  Depth ${move.depth}\n${move.comment}"
+                    val eloPart = elo?.let { "  ·  Elo ${it.toInt()}" } ?: ""
+                    val bookPart = if (move.isBook) "\n📚 In theory: ${move.bookName ?: "book"}" else ""
+                    status?.text = "${move.san}  ·  ${move.move}\nEval: ${move.evalCp / 100.0} pawns$eloPart  ·  Depth ${move.depth}\n${move.comment}$bookPart"
                 }
                 .onFailure { status?.text = "วิเคราะห์ไม่สำเร็จ: ${it.message}" }
         }

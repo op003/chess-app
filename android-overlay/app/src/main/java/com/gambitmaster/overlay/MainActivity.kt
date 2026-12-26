@@ -27,6 +27,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -35,6 +36,18 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 private const val INITIAL_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+
+// v0.3.0: persisted state — selections survive app restarts and drive the
+// one-shot overlay auto-resume after the user grants the overlay permission.
+private const val PREFS_FILE = "gambit_master_prefs"
+private const val KEY_BOT = "selected_bot"
+private const val KEY_ERA_IDX = "era_index"
+private const val KEY_ERA_VALUE = "era_value"
+private const val KEY_ELO_MAIA = "elo_maia"
+private const val KEY_ELO_SF = "elo_sf"
+private const val KEY_ELO_VALUE = "elo_value"
+private const val KEY_FEN = "last_fen"
+private const val KEY_PENDING_OVERLAY = "pending_overlay_request"
 
 class MainActivity : ComponentActivity() {
     private val api = ApiClient()
@@ -87,6 +100,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val prefs = getSharedPreferences(PREFS_FILE, MODE_PRIVATE)
         lifecycleScope.launch(Dispatchers.IO) {
             val count = PieceClassifier.loadTemplates(applicationContext)
             runOnUiThread {
@@ -98,17 +112,23 @@ class MainActivity : ComponentActivity() {
             MaterialTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     Dashboard(
+                        initialBot = prefs.getString(KEY_BOT, "trained") ?: "trained",
+                        initialFen = prefs.getString(KEY_FEN, INITIAL_FEN) ?: INITIAL_FEN,
+                        initialEraIdx = prefs.getString(KEY_ERA_IDX, "3")?.toIntOrNull()?.coerceIn(0, 3) ?: 3,
+                        initialEloMaia = prefs.getString(KEY_ELO_MAIA, "1000")?.toIntOrNull() ?: 1000,
+                        initialEloSf = prefs.getString(KEY_ELO_SF, "2000")?.toIntOrNull() ?: 2000,
+                        persist = { key, value -> prefs.edit().putString(key, value).apply() },
                         onLoadBots = { callback -> lifecycleScope.launch {
                             runCatching { api.getPersonalities() }
                                 .onSuccess { callback(it, null) }
                                 .onFailure { callback(emptyList(), it.message ?: "โหลดรายชื่อ AI ไม่สำเร็จ") }
                         } },
-                        onTestMove = { bot, fen, era, callback -> lifecycleScope.launch {
-                            runCatching { api.getBotMove(fen = fen, personality = bot, era = era) }
+                        onTestMove = { bot, fen, era, elo, callback -> lifecycleScope.launch {
+                            runCatching { api.getBotMove(fen = fen, personality = bot, era = era, elo = elo) }
                                 .onSuccess { callback("${it.san} (${it.move}) — ${it.comment}", null) }
                                 .onFailure { callback(null, it.message ?: "เรียก AI ไม่สำเร็จ") }
                         } },
-                        onOverlay = { bot, fen, era -> openOverlaySettingsOrStart(bot, fen, era) },
+                        onOverlay = { bot, fen, era, elo -> openOverlaySettingsOrStart(bot, fen, era, elo) },
                         onStartCapture = { requestScreenCapture() },
                         onStopCapture = { stopService(Intent(this, CaptureService::class.java)) },
                         preview = calibrationPreview,
@@ -141,14 +161,40 @@ class MainActivity : ComponentActivity() {
         projectionLauncher.launch(manager.createScreenCaptureIntent())
     }
 
-    private fun openOverlaySettingsOrStart(personality: String, fen: String, era: String?) {
+    private fun openOverlaySettingsOrStart(personality: String, fen: String, era: String?, elo: Float?) {
+        val intent = Intent(this, OverlayService::class.java)
+            .putExtra(OverlayService.EXTRA_PERSONALITY, personality)
+            .putExtra(OverlayService.EXTRA_FEN, fen)
+        if (era != null) intent.putExtra(OverlayService.EXTRA_ERA, era)
+        if (elo != null) intent.putExtra(OverlayService.EXTRA_ELO, elo)
         if (Settings.canDrawOverlays(this)) {
-            startService(Intent(this, OverlayService::class.java)
-                .putExtra(OverlayService.EXTRA_PERSONALITY, personality)
-                .putExtra(OverlayService.EXTRA_FEN, fen)
-                .putExtra(OverlayService.EXTRA_ERA, era))
+            startService(intent)
         } else {
+            // v0.3.0: remember the request — the next onResume with the permission
+            // granted fires this exact intent once (auto-resume, no second tap).
+            getSharedPreferences(PREFS_FILE, MODE_PRIVATE)
+                .edit().putBoolean(KEY_PENDING_OVERLAY, true).apply()
             startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        val prefs = getSharedPreferences(PREFS_FILE, MODE_PRIVATE)
+        if (Settings.canDrawOverlays(this) && prefs.getBoolean(KEY_PENDING_OVERLAY, false)) {
+            // One-shot guard: clear the flag BEFORE firing so rotation/recreate
+            // (onResume runs again) cannot repeat the auto-start.
+            prefs.edit().putBoolean(KEY_PENDING_OVERLAY, false).apply()
+            val intent = Intent(this, OverlayService::class.java)
+                .putExtra(OverlayService.EXTRA_PERSONALITY, prefs.getString(KEY_BOT, "trained") ?: "trained")
+                .putExtra(OverlayService.EXTRA_FEN, prefs.getString(KEY_FEN, INITIAL_FEN) ?: INITIAL_FEN)
+            prefs.getString(KEY_ERA_VALUE, null)?.takeIf { it.isNotBlank() }?.let {
+                intent.putExtra(OverlayService.EXTRA_ERA, it)
+            }
+            prefs.getString(KEY_ELO_VALUE, null)?.toFloatOrNull()?.let {
+                intent.putExtra(OverlayService.EXTRA_ELO, it)
+            }
+            startService(intent)
         }
     }
 
@@ -161,9 +207,15 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun Dashboard(
+    initialBot: String,
+    initialFen: String,
+    initialEraIdx: Int,
+    initialEloMaia: Int,
+    initialEloSf: Int,
+    persist: (String, String) -> Unit,
     onLoadBots: ((List<BotPersonality>, String?) -> Unit) -> Unit,
-    onTestMove: (String, String, String?, (String?, String?) -> Unit) -> Unit,
-    onOverlay: (String, String, String?) -> Unit,
+    onTestMove: (String, String, String?, Float?, (String?, String?) -> Unit) -> Unit,
+    onOverlay: (String, String, String?, Float?) -> Unit,
     onStartCapture: () -> Unit,
     onStopCapture: () -> Unit,
     preview: Bitmap?,
@@ -178,8 +230,8 @@ private fun Dashboard(
     onRecognize: () -> Unit
 ) {
     var bots by remember { mutableStateOf(emptyList<BotPersonality>()) }
-    var selected by remember { mutableStateOf("trained") }
-    var fen by remember { mutableStateOf(INITIAL_FEN) }
+    var selected by remember { mutableStateOf(initialBot) }
+    var fen by remember { mutableStateOf(initialFen) }
     var loading by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("กำลังโหลดรายชื่อ AI") }
     var error by remember { mutableStateOf<String?>(null) }
@@ -187,11 +239,37 @@ private fun Dashboard(
     var continuousAnalysis by remember { mutableStateOf(false) }
     var continuousStatus by remember { mutableStateOf("โหมดต่อเนื่องปิดอยู่") }
     val eras = listOf("prodigy", "grandmaster", "champion", "world")
-    var eraIdx by remember { mutableStateOf(3) } // world 1972 default
+    var eraIdx by remember { mutableStateOf(initialEraIdx) } // world 1972 default
+    // v0.3.0: Elo dials — backend already clamps (Maia 500-2600, SF 1320-2850)
+    var eloMaia by remember { mutableStateOf(initialEloMaia) }
+    var eloSf by remember { mutableStateOf(initialEloSf) }
+
+    // Persist selections so restarts restore them and the one-shot overlay
+    // auto-resume can fire the FULL button intent (personality/fen/era/elo).
+    LaunchedEffect(selected, eraIdx, eloMaia, eloSf) {
+        persist(KEY_BOT, selected)
+        persist(KEY_ERA_IDX, eraIdx.toString())
+        persist(KEY_ERA_VALUE, if (selected == "fischer") eras[eraIdx] else "")
+        persist(KEY_ELO_MAIA, eloMaia.toString())
+        persist(KEY_ELO_SF, eloSf.toString())
+        persist(KEY_ELO_VALUE, when (selected) {
+            "maia3" -> eloMaia.toString()
+            "stockfish" -> eloSf.toString()
+            else -> ""
+        })
+    }
+    LaunchedEffect(fen) { persist(KEY_FEN, fen) }
+
+    val currentElo: Float? = when (selected) {
+        "maia3" -> eloMaia.toFloat()
+        "stockfish" -> eloSf.toFloat()
+        else -> null
+    }
     val latestPlacement by rememberUpdatedState(recognizedPlacement)
     val latestFen by rememberUpdatedState(fen)
     val latestBot by rememberUpdatedState(selected)
     val latestEra by rememberUpdatedState(if (selected == "fischer") eras[eraIdx] else null)
+    val latestElo by rememberUpdatedState(currentElo)
     val latestOnRecognize by rememberUpdatedState(onRecognize)
     val latestOnOverlay by rememberUpdatedState(onOverlay)
     var calibrationSaved by remember { mutableStateOf<String?>(null) }
@@ -228,7 +306,7 @@ private fun Dashboard(
                     val nextFen = (listOf(placement) + fields.drop(1)).joinToString(" ")
                     if (FenValidator.validate(nextFen) == null) {
                         continuousStatus = "พบตำแหน่งใหม่ — ส่งให้ AI วิเคราะห์"
-                        latestOnOverlay(latestBot, nextFen, latestEra)
+                        latestOnOverlay(latestBot, nextFen, latestEra, latestElo)
                     } else {
                         continuousStatus = "FEN ที่อ่านได้ไม่ผ่านการตรวจ: ${FenValidator.validate(nextFen)}"
                     }
@@ -305,6 +383,22 @@ private fun Dashboard(
             }
         }
 
+        // v0.3.0: Elo dials (backend clamps: Maia 500-2600, SF 1320-2850)
+        if (selected == "maia3" || selected == "stockfish") {
+            val (eloLabel, eloRange, eloValue) = if (selected == "maia3")
+                Triple("Elo ของ Maia-3 (มนุษย์)", 500f..2600f, eloMaia)
+            else Triple("Elo ของ Stockfish 17", 1320f..2850f, eloSf)
+            Text("$eloLabel: ${"%,d".format(eloValue)}", style = MaterialTheme.typography.titleSmall)
+            Slider(
+                value = eloValue.toFloat(),
+                onValueChange = { v ->
+                    if (selected == "maia3") eloMaia = v.toInt() else eloSf = v.toInt()
+                },
+                valueRange = eloRange,
+                steps = if (selected == "maia3") 41 else 29
+            )
+        }
+
         Text("ตำแหน่งกระดาน (FEN)", style = MaterialTheme.typography.titleMedium)
         OutlinedTextField(
             value = fen,
@@ -328,7 +422,7 @@ private fun Dashboard(
 
         Button(
             modifier = Modifier.fillMaxWidth(),
-            onClick = { onTestMove(selected, fen, if (selected == "fischer") eras[eraIdx] else null) { result, problem ->
+            onClick = { onTestMove(selected, fen, if (selected == "fischer") eras[eraIdx] else null, currentElo) { result, problem ->
                 message = result ?: "ทดสอบไม่สำเร็จ"
                 error = problem
             } },
@@ -337,7 +431,7 @@ private fun Dashboard(
 
         Button(
             modifier = Modifier.fillMaxWidth(),
-            onClick = { onOverlay(selected, fen, if (selected == "fischer") eras[eraIdx] else null) },
+            onClick = { onOverlay(selected, fen, if (selected == "fischer") eras[eraIdx] else null, currentElo) },
             enabled = bots.isNotEmpty() && fenError == null
         ) { Text("เปิดหน้าต่างลอยด้วยตำแหน่งนี้") }
 
@@ -376,7 +470,7 @@ private fun Dashboard(
         }
         recognitionMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
         Text(
-            "หมายเหตุ v0.2: วาง FEN เองได้ · จับภาพตำแหน่งเริ่มต้น 1 ครั้งเพื่อ 'สร้างเทมเพลต' · จากนั้น 'อ่านกระดานอัตโนมัติ' จะเดาตำแหน่งหมากจากภาพ (ฝั่งเดิน/ป้อม/en passant ต้องยืนยันเอง) · ห้ามใช้คำแนะนำจาก AI ในการแข่งขันสดที่ห้ามใช้เครื่องช่วย"
+            "หมายเหตุ v0.3: แอปจำ bot/FEN/era/Elo ที่เลือกไว้ทั้งหมด · ขอสิทธิหน้าต่างลอยแล้วกลับเข้าแอป ระบบจะเปิด overlay ให้เองหนึ่งครั้ง · Elo slider ใช้ได้กับ Maia-3 (500-2600) และ Stockfish (1320-2850) · จับภาพตำแหน่งเริ่มต้น 1 ครั้งเพื่อ 'สร้างเทมเพลต' แล้ว 'อ่านกระดานอัตโนมัติ' จะเดาหมากจากภาพ (ฝั่งเดิน/ป้อม/en passant ต้องยืนยันเอง) · ห้ามใช้คำแนะนำจาก AI ในการแข่งขันสดที่ห้ามใช้เครื่องช่วย"
         )
     }
 }

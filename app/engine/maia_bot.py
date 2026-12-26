@@ -187,3 +187,51 @@ def choose_maia_move(
         "top": top_uci,
     }
     return move, info
+
+
+def top_human_lines(board: chess.Board, elo: float = ELO_DEFAULT, lines: int = 3) -> Dict[str, Any]:
+    """v1.23: top-N most-human candidate moves (Maia move distribution).
+
+    One "line" per move — Maia has no search, so each line carries the model's
+    probability share (sums to 1 over the returned moves) instead of an engine
+    eval, plus the position's overall WDL eval (white POV, app convention).
+    """
+    import numpy as np
+    if not available():
+        return {"lines": [], "engine": "maia3", "error": "onnx unavailable"}
+    try:
+        lines = max(1, min(5, int(lines)))
+    except (TypeError, ValueError):
+        lines = 3
+    elo = clamp_elo(elo)
+    logits, wdl = predict(board, elo, elo)
+    black = board.turn == chess.BLACK
+    scored = []
+    for mv in board.legal_moves:
+        idx = _move_index(mv.uci(), black)
+        if idx is not None:
+            scored.append((float(logits[idx]), mv))
+    if not scored:
+        return {"lines": [], "engine": "maia3", "error": "no vocab coverage"}
+    scored.sort(key=lambda t: -t[0])
+    top = scored[:lines]
+    arr = np.array([s[0] for s in top], dtype=np.float64)
+    arr -= arr.max()
+    probs = np.exp(arr)
+    probs /= probs.sum()
+    san_board = board.copy(stack=False)
+    out = []
+    for (logit, mv), p in zip(top, probs):
+        out.append({
+            "multipv": len(out) + 1,
+            "uci": mv.uci(),
+            "san": san_board.san(mv),
+            "share": round(float(p), 3),
+            "logit": round(logit, 3),
+        })
+    return {
+        "lines": out,
+        "engine": "maia3",
+        "eval_cp": int(round(float((wdl[2] - wdl[0]) * 300))),
+        "elo": int(elo),
+    }

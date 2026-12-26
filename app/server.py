@@ -106,6 +106,15 @@ class EvalRequest(BaseModel):
     custom_weights: Optional[Dict[str, Any]] = None
 
 
+# v1.23: Multi-PV / multi-line analysis request
+class LinesRequest(BaseModel):
+    fen: str
+    lines: int = 3          # 1-5
+    depth: int = 6          # 1-12 (SF hint via think-time floor)
+    engine: str = "stockfish"   # "stockfish" | "maia"
+    elo: Optional[float] = None
+
+
 class WeightsUpdateRequest(BaseModel):
     weights: Dict[str, Any]
 
@@ -144,7 +153,36 @@ def get_single_gambit(gambit_id: str):
 # v1.11: + Stockfish 17 (real UCI engine, GPL, separate process).
 # v1.19: + Garry Kasparov (style clone from 2,127 real OTB games + repertoire book).
 # v1.20: + Mikhail Tal (style clone from 2,431 real OTB games + repertoire book) = 7 bots.
+# v1.23: + /api/analysis/lines (Multi-PV SF17 / top-human Maia lines).
 WEBSITE_ROSTER = ("trained", "carlsen", "kasparov", "tal", "maia3", "stockfish", "fischer")
+
+
+@app.post("/api/analysis/lines")
+def analysis_lines(req: LinesRequest):
+    """v1.23: Multi-PV lines (Stockfish) or top-human candidate moves (Maia-3).
+
+    Additive endpoint — /api/bot/move and every existing client stay untouched.
+    Stockfish returns real Multi-PV lines (uci/san/line_san/eval_cp white-POV/depth);
+    Maia returns its most-human candidate moves with probability shares (no search).
+    """
+    try:
+        board = chess.Board(req.fen)
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"Invalid FEN: {e}")
+    n = max(1, min(5, req.lines))
+    if req.engine == "maia":
+        from app.engine.maia_bot import available as maia_available, top_human_lines, clamp_elo as maia_clamp
+        if not maia_available():
+            raise HTTPException(status_code=503, detail="Maia ONNX unavailable on this host")
+        return top_human_lines(board, elo=maia_clamp(req.elo if req.elo is not None else 1000.0), lines=n)
+    from app.engine.sf_bot import analyze_lines, available as sf_available
+    if sf_available():
+        return analyze_lines(board, elo=req.elo if req.elo is not None else 2000.0, lines=n)
+    # graceful degradation: no SF binary on this host -> Maia's human lines
+    from app.engine.maia_bot import available as maia_available, top_human_lines, clamp_elo as maia_clamp
+    if maia_available():
+        return top_human_lines(board, elo=maia_clamp(req.elo if req.elo is not None else 1000.0), lines=n)
+    raise HTTPException(status_code=503, detail="No analysis engine available on this host")
 
 
 @app.get("/api/health/maia3")

@@ -149,3 +149,85 @@ def choose_sf_move(
         if full_strength else (f"Stockfish 17 (Elo {int(elo)}, {round(movetime, 2)}s/move): 'Pure calculation, depth {depth}+'"),
     }
     return move, info
+
+
+def analyze_lines(
+    board: chess.Board,
+    elo: float = ELO_DEFAULT,
+    lines: int = 3,
+    movetime: Optional[float] = None,
+) -> Dict[str, Any]:
+    """v1.23: Multi-PV analysis — the top-N Stockfish lines with SAN + white-POV eval.
+
+    Uses the shared persistent engine with UCI_MultiPV (restored to 1 right
+    after, before any other caller touches the engine). Eval convention matches
+    choose_sf_move/the app: white-POV centipawns (mate bounded to ±100000).
+    Returns {"lines": [{multipv, uci, san, line_san, eval_cp, depth}], "engine", "time"}.
+    """
+    import time as _time
+    try:
+        lines = max(1, min(5, int(lines)))
+    except (TypeError, ValueError):
+        lines = 3
+    elo = clamp_elo(elo)
+    if movetime is None:
+        movetime = movetime_for(elo)
+    t0 = _time.time()
+    try:
+        engine = _get_engine()
+        if not _is_alive():
+            _reset_engine()
+            engine = _get_engine()
+        engine.configure({
+            'UCI_LimitStrength': False, 'Threads': 1, 'Hash': 16,
+        })
+        # NOTE: the option is "MultiPV" in SF17 (not UCI_MultiPV). python-chess
+        # sets/restores per-call options itself via the multipv kwarg.
+        results = list(engine.analysis(
+            board, chess.engine.Limit(time=max(0.2, movetime)),
+            game=object(), info=chess.engine.INFO_ALL, multipv=lines,
+        ))
+
+        # Group the streaming infos by line id; keep the deepest info per line.
+        best: Dict[int, Any] = {}
+        for r in results:
+            mpv = r.get("multipv")
+            if not mpv or not r.get("pv"):
+                continue
+            prev = best.get(mpv)
+            if prev is None or (r.get("depth") or 0) >= (prev.get("depth") or 0):
+                best[mpv] = r
+
+        out_lines = []
+        for mpv in sorted(best):
+            r = best[mpv]
+            pv = r["pv"]
+            san_board = board.copy(stack=False)
+            line_san = []
+            for mv in pv:
+                if mv not in san_board.legal_moves:
+                    break
+                line_san.append(san_board.san(mv))
+                san_board.push(mv)
+            if not line_san:
+                continue
+            score = r.get("score")
+            cp = None
+            if score is not None:
+                try:
+                    cp = int(score.white().score(mate_score=100000) or 0)
+                except Exception:
+                    cp = None
+            out_lines.append({
+                "multipv": mpv,
+                "uci": pv[0].uci(),
+                "san": line_san[0],
+                "line_san": line_san[:12],
+                "eval_cp": cp,
+                "depth": int(r.get("depth") or 0),
+            })
+        return {"lines": out_lines, "engine": "stockfish17",
+                "time": round(_time.time() - t0, 3)}
+    except Exception as exc:  # engine crash / spawn failure
+        _reset_engine()
+        return {"lines": [], "engine": "stockfish17", "error": str(exc)[:180]}

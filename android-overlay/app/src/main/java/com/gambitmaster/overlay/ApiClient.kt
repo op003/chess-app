@@ -99,4 +99,41 @@ class ApiClient(private val baseUrl: String = DEFAULT_BASE_URL) {
 
     suspend fun health(path: String): JSONObject =
         JSONObject(request(path))
+
+    // v0.3.1: multi-line analysis — Multi-PV (Stockfish) / top-human moves (Maia)
+    suspend fun getAnalysisLines(
+        fen: String,
+        lines: Int = 3,
+        engine: String = "stockfish",
+        elo: Float? = null
+    ): List<AnalysisLine> {
+        val body = JSONObject().apply {
+            put("fen", fen)
+            put("lines", lines)
+            put("engine", engine)
+            if (elo != null) put("elo", elo.toDouble())
+        }
+        val json = JSONObject(request("/api/analysis/lines", "POST", body.toString()))
+        val array = json.optJSONArray("lines") ?: JSONArray()
+        return (0 until array.length()).mapNotNull { index ->
+            val o = array.optJSONObject(index) ?: return@mapNotNull null
+            AnalysisLine(
+                multipv = o.optInt("multipv", 0),
+                uci = o.optString("uci"),
+                san = o.optString("san"),
+                evalCp = if (o.has("eval_cp") && !o.isNull("eval_cp")) o.optInt("eval_cp") else null,
+                share = if (o.has("share") && !o.isNull("share")) o.optDouble("share") else null,
+                depth = if (o.has("depth") && !o.isNull("depth")) o.optInt("depth") else null
+            )
+        }
+    }
 }
+
+data class AnalysisLine(
+    val multipv: Int,
+    val uci: String,
+    val san: String,
+    val evalCp: Int?,
+    val share: Double?,
+    val depth: Int?
+)

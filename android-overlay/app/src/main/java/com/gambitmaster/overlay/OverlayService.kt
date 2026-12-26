@@ -45,6 +45,26 @@ class OverlayService : Service() {
                     val eloPart = elo?.let { "  ·  Elo ${it.toInt()}" } ?: ""
                     val bookPart = if (move.isBook) "\n📚 In theory: ${move.bookName ?: "book"}" else ""
                     status?.text = "${move.san}  ·  ${move.move}\nEval: ${move.evalCp / 100.0} pawns$eloPart  ·  Depth ${move.depth}\n${move.comment}$bookPart"
+                    // v0.3.1: multi-line analysis appended under the best move
+                    val lineEngine = when (personality) {
+                        "stockfish" -> "stockfish"
+                        "maia3" -> "maia"
+                        else -> null
+                    }
+                    if (lineEngine != null) {
+                        runCatching {
+                            ApiClient().getAnalysisLines(fen, lines = 3, engine = lineEngine, elo = elo)
+                        }.onSuccess { lines ->
+                            if (lines.isNotEmpty()) {
+                                val rendered = lines.joinToString("\n") { l ->
+                                    val tail = l.share?.let { " (${(it * 100).toInt()}%)" }
+                                        ?: l.evalCp?.let { " (${it / 100.0})" } ?: ""
+                                    "${l.multipv}. ${l.san}$tail"
+                                }
+                                status?.text = "${status?.text}\n———\n$rendered"
+                            }
+                        }
+                    }
                 }
                 .onFailure { status?.text = "วิเคราะห์ไม่สำเร็จ: ${it.message}" }
         }

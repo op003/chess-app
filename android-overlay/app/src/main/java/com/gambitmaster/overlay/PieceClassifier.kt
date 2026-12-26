@@ -72,9 +72,16 @@ object PieceClassifier {
     }
 
     /** FEN piece char ('P'..'K' white, 'p'..'k' black) or null when empty/unrecognized. */
-    fun classify(square: Bitmap): Char? {
+    fun classify(square: Bitmap): Char? = classifyWithScore(square).first
+
+    /**
+     * v0.4.0: classify + the raw NCC confidence (0f when the empty-square gate
+     * rejects the square or nothing crosses MATCH_THRESHOLD). Powers the
+     * per-square confidence grid / manual fix UI.
+     */
+    fun classifyWithScore(square: Bitmap): Pair<Char?, Float> {
         val current = templates
-        if (current.isEmpty()) return null
+        if (current.isEmpty()) return null to 0f
         val gray = toNormalizedGray(square)
         // Empty-square gate: a bare board square is almost uniform in brightness.
         var mean = 0f
@@ -83,7 +90,7 @@ object PieceClassifier {
         var variance = 0f
         for (v in gray) variance += (v - mean) * (v - mean)
         val std = kotlin.math.sqrt(variance / gray.size)
-        if (std < EMPTY_STD_THRESHOLD) return null
+        if (std < EMPTY_STD_THRESHOLD) return null to 0f
 
         var best = MATCH_THRESHOLD
         var bestChar: Char? = null
@@ -92,7 +99,7 @@ object PieceClassifier {
             for (i in gray.indices) dot += gray[i] * template.gray[i]
             if (dot > best) { best = dot; bestChar = template.fenChar }
         }
-        return bestChar
+        return bestChar to if (bestChar != null) best else 0f
     }
 
     /**

@@ -20,7 +20,9 @@ data class BotMove(
     val fenAfter: String,
     val comment: String,
     val evalCp: Int,
-    val depth: Int
+    val depth: Int,
+    val isBook: Boolean = false,
+    val bookName: String? = null
 )
 
 class ApiClient(private val baseUrl: String = DEFAULT_BASE_URL) {
@@ -89,7 +91,9 @@ class ApiClient(private val baseUrl: String = DEFAULT_BASE_URL) {
             fenAfter = json.optString("fen_after"),
             comment = json.optString("comment"),
             evalCp = json.optInt("eval_cp", 0),
-            depth = json.optInt("depth", depth)
+            depth = json.optInt("depth", depth),
+            isBook = json.optBoolean("is_book", false),
+            bookName = json.optString("gambit_name", "").takeIf { it.isNotBlank() }
         )
     }
 

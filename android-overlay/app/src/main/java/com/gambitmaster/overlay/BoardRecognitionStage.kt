@@ -62,7 +62,9 @@ object TeachTemplatesStage {
  * confirms those in the main screen before calling /api/bot/move.
  */
 object BoardRecognitionStage {
-    data class RecognizedBoard(val placement: String, val matches: Int)
+    /** v0.4.0: one square with its classification + NCC confidence (0 = empty-gated). */
+    data class ScoredCell(val row: Int, val column: Int, val piece: Char?, val score: Float)
+    data class RecognizedBoard(val placement: String, val matches: Int, val cells: List<ScoredCell> = emptyList())
 
     /** Full pass from a raw capture frame (crops internally). */
     fun recognize(image: Image, region: BoardRegion): RecognizedBoard? {
@@ -79,27 +81,67 @@ object BoardRecognitionStage {
     fun recognizeFromCrops(crops: List<Pair<BoardSquare, Bitmap>>): RecognizedBoard? {
         if (!PieceClassifier.isReady() || crops.size != 64) return null
         var matches = 0
-        val ranks = (0 until 8).map { row -> placementForRank(crops, row).also { (_, m) -> matches += m } }
-        return RecognizedBoard(ranks.joinToString("/"), matches)
+        val cells = mutableListOf<ScoredCell>()
+        val rankRows = mutableListOf<String>()
+        for (row in 0 until 8) {
+            val sb = StringBuilder()
+            var empty = 0
+            for (col in 0 until 8) {
+                val crop = crops.firstOrNull { it.first.row == row && it.first.column == col }
+                val (piece, score) = crop?.let { PieceClassifier.classifyWithScore(it.second) } ?: (null to 0f)
+                if (piece != null) {
+                    matches++
+                    if (empty > 0) { sb.append(empty); empty = 0 }
+                    sb.append(piece)
+                } else {
+                    empty++
+                }
+                cells.add(ScoredCell(row, col, piece, score))
+            }
+            if (empty > 0) sb.append(empty)
+            rankRows.add(sb.toString())
+        }
+        return RecognizedBoard(rankRows.joinToString("/"), matches, cells)
     }
 
-    /** One rank string + how many squares got a piece classification. */
-    private fun placementForRank(crops: List<Pair<BoardSquare, Bitmap>>, row: Int): Pair<String, Int> {
+    /**
+     * v0.4.0: set one square of a placement string (row/column in the crop's own
+     * orientation — row 0 is the first rank string) to a piece, or empty when
+     * piece is null. Returns null when the placement is malformed.
+     */
+    fun setSquareInPlacement(placement: String, row: Int, column: Int, piece: Char?): String? {
+        if (row !in 0 until 8 || column !in 0 until 8) return null
+        val rows = placement.split("/")
+        if (rows.size != 8) return null
+        val expanded = rows[row].flatMap { ch ->
+            if (ch.isDigit()) List(ch - '0') { '.' } else listOf(ch)
+        }.toMutableList()
+        if (expanded.size != 8) return null
+        expanded[column] = piece ?: '.'
+        val out = StringBuilder()
         var empty = 0
-        var pieces = 0
-        val sb = StringBuilder()
-        for (col in 0 until 8) {
-            val crop = crops.firstOrNull { it.first.row == row && it.first.column == col }
-            val piece = crop?.let { PieceClassifier.classify(it.second) }
-            if (piece == null) {
+        for (ch in expanded) {
+            if (ch == '.') {
                 empty++
             } else {
-                pieces++
-                if (empty > 0) { sb.append(empty); empty = 0 }
-                sb.append(piece)
+                if (empty > 0) { out.append(empty); empty = 0 }
+                out.append(ch)
             }
         }
-        if (empty > 0) sb.append(empty)
-        return sb.toString() to pieces
+        if (empty > 0) out.append(empty)
+        val edited = rows.toMutableList().also { it[row] = out.toString() }
+        return edited.joinToString("/")
+    }
+
+    /**
+     * v0.4.0: apply manual tap-to-fix overrides (key = row*8+column in the crop's
+     * orientation, value = piece char or null for an empty square) onto a placement.
+     */
+    fun applyOverrides(placement: String, overrides: Map<Int, Char?>): String {
+        var out = placement
+        for ((key, piece) in overrides) {
+            out = setSquareInPlacement(out, key / 8, key % 8, piece) ?: out
+        }
+        return out
     }
 }

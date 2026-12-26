@@ -9,14 +9,21 @@ import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
@@ -28,9 +35,14 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -55,6 +67,7 @@ class MainActivity : ComponentActivity() {
     private var cropVerificationMessage by mutableStateOf<String?>(null)
     private var templatesReady by mutableStateOf(false)
     private var recognizedPlacement by mutableStateOf<String?>(null)
+    private var recognizedCells by mutableStateOf<List<BoardRecognitionStage.ScoredCell>?>(null)
     private var recognitionMessage by mutableStateOf<String?>(null)
     private val projectionLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -91,7 +104,8 @@ class MainActivity : ComponentActivity() {
                 CaptureFramePipeline.recognizeConsumer = { result ->
                     runOnUiThread {
                         recognizedPlacement = result.placement
-                        recognitionMessage = "อ่านกระดานได้ ${result.matches}/64 ตัวหมาก — เลือกฝั่งที่ถึงตาเดินแล้วกดวิเคราะห์"
+                        recognizedCells = result.cells
+                        recognitionMessage = "อ่านกระดานได้ ${result.matches}/64 ตัวหมาก — ตรวจ Grid ด้านล่าง (แตะช่องเพื่อแก้หมากที่อ่านผิด)"
                     }
                 }
                 startForegroundService(intent)
@@ -132,6 +146,7 @@ class MainActivity : ComponentActivity() {
                         onStartCapture = { requestScreenCapture() },
                         onStopCapture = { stopService(Intent(this, CaptureService::class.java)) },
                         preview = calibrationPreview,
+                        recognizedCells = recognizedCells,
                         onRequestPreview = { CaptureFramePipeline.previewRequested = true },
                         onSaveRegion = { region -> CaptureFramePipeline.boardRegion = region },
                         onVerifyCrop = {
@@ -219,6 +234,7 @@ private fun Dashboard(
     onStartCapture: () -> Unit,
     onStopCapture: () -> Unit,
     preview: Bitmap?,
+    recognizedCells: List<BoardRecognitionStage.ScoredCell>?,
     onRequestPreview: () -> Unit,
     onSaveRegion: (BoardRegion) -> Unit,
     onVerifyCrop: () -> Unit,
@@ -275,8 +291,24 @@ private fun Dashboard(
     var calibrationSaved by remember { mutableStateOf<String?>(null) }
     val fenError = remember(fen) { FenValidator.validate(fen) }
 
-    LaunchedEffect(recognizedPlacement) {
-        recognizedPlacement?.let { fen = "$it w - - 0 1" }
+    // v0.4.0: tap-to-fix — manual per-square overrides applied on top of the raw
+    // recognition. New recognitions reset side/castling fields (v0.2 behavior);
+    // override edits only replace the piece placement and PRESERVE them.
+    var overrides by remember { mutableStateOf<Map<Int, Char?>>(emptyMap()) }
+    val effectivePlacement = remember(recognizedPlacement, overrides) {
+        recognizedPlacement?.let { BoardRecognitionStage.applyOverrides(it, overrides) }
+    }
+    val latestEffectivePlacement by rememberUpdatedState(effectivePlacement)
+    val lastRawPlacement = remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(effectivePlacement) {
+        val placement = effectivePlacement ?: return@LaunchedEffect
+        val fields = fen.trim().split(Regex("\\s+"))
+        val tailFields = if (fields.size == 6 && lastRawPlacement.value == recognizedPlacement)
+            fields.drop(1)
+        else
+            listOf("w", "-", "-", "0", "1")
+        fen = (listOf(placement) + tailFields).joinToString(" ")
+        lastRawPlacement.value = recognizedPlacement
     }
 
     LaunchedEffect(continuousAnalysis) {
@@ -287,7 +319,8 @@ private fun Dashboard(
         while (continuousAnalysis) {
             latestOnRecognize()
             kotlinx.coroutines.delay(1_400)
-            val placement = latestPlacement
+            // v0.4.0: analyze the CORRECTED placement (raw recognition + manual fixes)
+            val placement = latestEffectivePlacement
             if (placement.isNullOrBlank()) {
                 continuousStatus = "ยังอ่านกระดานไม่ได้ — ตรวจภาพ/เทมเพลต/กรอบกระดาน"
             } else if (placement == previousPlacement) {
@@ -366,6 +399,18 @@ private fun Dashboard(
                             Text("ID: ${bot.id} · Depth ${bot.defaultDepth}")
                         }
                     }
+                }
+            }
+            // v0.4.0: 64-square confidence grid with tap-to-fix
+            recognizedCells?.let { cells ->
+                item {
+                    ConfidenceGridSection(
+                        cells = cells,
+                        overrides = overrides,
+                        onSetOverride = { key, piece -> overrides = overrides + (key to piece) },
+                        onClearOne = { key -> overrides = overrides - key },
+                        onClearAll = { overrides = emptyMap() }
+                    )
                 }
             }
         }
@@ -470,7 +515,116 @@ private fun Dashboard(
         }
         recognitionMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
         Text(
-            "หมายเหตุ v0.3: แอปจำ bot/FEN/era/Elo ที่เลือกไว้ทั้งหมด · ขอสิทธิหน้าต่างลอยแล้วกลับเข้าแอป ระบบจะเปิด overlay ให้เองหนึ่งครั้ง · Elo slider ใช้ได้กับ Maia-3 (500-2600) และ Stockfish (1320-2850) · จับภาพตำแหน่งเริ่มต้น 1 ครั้งเพื่อ 'สร้างเทมเพลต' แล้ว 'อ่านกระดานอัตโนมัติ' จะเดาหมากจากภาพ (ฝั่งเดิน/ป้อม/en passant ต้องยืนยันเอง) · ห้ามใช้คำแนะนำจาก AI ในการแข่งขันสดที่ห้ามใช้เครื่องช่วย"
+            "หมายเหตุ v0.4: แอปจำ bot/FEN/era/Elo ที่เลือกไว้ทั้งหมด · ขอสิทธิหน้าต่างลอยแล้วกลับเข้าแอป ระบบจะเปิด overlay ให้เองหนึ่งครั้ง · Elo slider ใช้ได้กับ Maia-3 (500-2600) และ Stockfish (1320-2850) · 'อ่านกระดานอัตโนมัติ' แล้วตรวจ Grid ความมั่นใจ 64 ช่อง — แตะช่องที่อ่านผิดเพื่อแก้หมาก (FEN อัปเดตทันที) · ฝั่งเดิน/ป้อม/en passant ต้องยืนยันเอง · ห้ามใช้คำแนะนำจาก AI ในการแข่งขันสดที่ห้ามใช้เครื่องช่วย"
+        )
+    }
+}
+
+// ---------------------------------------------------------------------------
+// v0.4.0: Confidence grid — 64 scored squares + tap-to-fix piece picker
+// ---------------------------------------------------------------------------
+
+private val PIECE_GLYPHS = mapOf(
+    'K' to "♔", 'Q' to "♕", 'R' to "♖", 'B' to "♗", 'N' to "♘", 'P' to "♙",
+    'k' to "♚", 'q' to "♛", 'r' to "♜", 'b' to "♝", 'n' to "♞", 'p' to "♟",
+)
+
+private val PICKER_ORDER = listOf('P', 'N', 'B', 'R', 'Q', 'K', 'p', 'n', 'b', 'r', 'q', 'k')
+
+@Composable
+private fun ConfidenceGridSection(
+    cells: List<BoardRecognitionStage.ScoredCell>,
+    overrides: Map<Int, Char?>,
+    onSetOverride: (Int, Char?) -> Unit,
+    onClearOne: (Int) -> Unit,
+    onClearAll: () -> Unit
+) {
+    var picking by remember { mutableStateOf<Int?>(null) }
+
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            "Grid ความมั่นใจ 64 ช่อง (แถวบน = บนสุดของกรอบที่ calibrate): เขียว=อ่านมั่นใจ · เหลือง=ความมั่นใจต่ำ · แดง=ไม่แน่ใจว่าว่าง · กรอบฟ้า=แก้มือแล้ว — แตะช่องเพื่อแก้",
+            style = MaterialTheme.typography.bodySmall
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            for (row in 0 until 8) {
+                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    for (col in 0 until 8) {
+                        val key = row * 8 + col
+                        val cell = cells.firstOrNull { it.row == row && it.column == col }
+                        val over = overrides[key]
+                        val glyph = over?.let { PIECE_GLYPHS[it] } ?: cell?.piece?.let { PIECE_GLYPHS[it] }
+                        val score = cell?.score ?: 0f
+                        val hasPiece = over != null || cell?.piece != null
+                        val overridden = overrides.containsKey(key)
+                        val bg = when {
+                            overridden -> Color(0xFF1F4E79)
+                            hasPiece && score >= 0.70f -> Color(0xFF1E4620)
+                            hasPiece -> Color(0xFF4E4014)
+                            score > 0f -> Color(0xFF4E1F1F)
+                            else -> Color(0xFF20262E)
+                        }
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .background(bg, RoundedCornerShape(4.dp))
+                                .border(
+                                    width = if (overridden) 2.dp else 0.dp,
+                                    color = Color(0xFF58A6FF),
+                                    shape = RoundedCornerShape(4.dp)
+                                )
+                                .clickable { picking = key },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(glyph ?: "", color = Color.White, fontSize = 18.sp)
+                        }
+                    }
+                }
+            }
+        }
+        val fixed = overrides.size
+        Text(
+            "อ่านได้ ${cells.count { it.piece != null }}/64 หมาก · แก้มือ $fixed ช่อง",
+            style = MaterialTheme.typography.bodySmall
+        )
+        if (fixed > 0) {
+            OutlinedButton(onClick = onClearAll) { Text("ล้างการแก้มือทั้งหมด") }
+        }
+    }
+
+    picking?.let { key ->
+        AlertDialog(
+            onDismissRequest = { picking = null },
+            title = { Text("แก้ช่อง แถว ${key / 8 + 1} · ช่อง ${key % 8 + 1}") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    PICKER_ORDER.chunked(4).forEach { rowPieces ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            rowPieces.forEach { p ->
+                                TextButton(onClick = {
+                                    onSetOverride(key, p)
+                                    picking = null
+                                }) { Text(PIECE_GLYPHS[p] ?: "?", fontSize = 20.sp, color = Color.White) }
+                            }
+                        }
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        TextButton(onClick = {
+                            onSetOverride(key, null)
+                            picking = null
+                        }) { Text("ช่องว่าง") }
+                        if (overrides.containsKey(key)) {
+                            TextButton(onClick = {
+                                onClearOne(key)
+                                picking = null
+                            }) { Text("ยกเลิกการแก้ช่องนี้") }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { picking = null }) { Text("ปิด") }
+            }
         )
     }
 }

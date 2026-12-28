@@ -139,6 +139,69 @@ body {
     pointer-events: none;
 }
 
+.analysis-lines-panel {
+    margin-top: 10px;
+    padding: 10px;
+    background: var(--bg-inset);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+}
+
+.analysis-lines-heading {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    align-items: baseline;
+    font-size: 12px;
+}
+
+.analysis-lines-note,
+#analysis-lines-status {
+    color: var(--text-secondary);
+    font-size: 11px;
+}
+
+#btn-analyze-lines {
+    width: 100%;
+    margin-top: 8px;
+}
+
+#analysis-lines-status {
+    min-height: 1.4em;
+    margin: 8px 0 0;
+}
+
+.analysis-lines-list {
+    list-style: none;
+    display: grid;
+    gap: 6px;
+    margin: 8px 0 0;
+    padding: 0;
+}
+
+.analysis-lines-list li {
+    display: grid;
+    grid-template-columns: 18px minmax(0, 1fr) auto;
+    gap: 6px;
+    align-items: baseline;
+    padding: 6px;
+    border-radius: 6px;
+    background: var(--bubble-bg);
+    font-size: 11px;
+}
+
+.analysis-line-moves {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-family: monospace;
+}
+
+.analysis-line-score {
+    color: var(--accent);
+    white-space: nowrap;
+    font-weight: 700;
+}
+
 /* ==================== CHESSBOARD ==================== */
 .board-wrapper {
     display: flex;
@@ -1155,6 +1218,19 @@ body[data-ui="light"] .board-section { box-shadow: 0 2px 10px rgba(20,30,50,.06)
                     <table class="moves-table">
                         <tbody id="moves-table-body"></tbody>
                     </table>
+                </div>
+                <div class="analysis-lines-panel">
+                    <div class="analysis-lines-heading">
+                        <strong>Post-game engine lines</strong>
+                        <span class="analysis-lines-note">Final position only</span>
+                    </div>
+                    <button class="btn btn-secondary" id="btn-analyze-lines" disabled>
+                        Analyze final position
+                    </button>
+                    <p id="analysis-lines-status" aria-live="polite">
+                        Available after the game ends. Analysis does not play moves.
+                    </p>
+                    <ol class="analysis-lines-list" id="analysis-lines-list" aria-label="Engine candidate lines" hidden></ol>
                 </div>
                 <div class="btn-group">
                     <button class="btn btn-primary" id="btn-new-game-white">&#9876;&#65039; Play as White</button>
@@ -4266,6 +4342,8 @@ class GambitChessApp {
         this.isBotThinking = false;
         this.capturedByWhite = [];
         this.capturedByBlack = [];
+        this._gameOverShown = false;
+        this._analysisRequestId = 0;
     }
 
     async init() {
@@ -4292,6 +4370,8 @@ class GambitChessApp {
         document.getElementById('btn-flip-board').onclick = () => this.board.flip();
         const resignBtn = document.getElementById('btn-resign');
         if (resignBtn) resignBtn.onclick = () => this.resignGame();
+        const analyzeLinesBtn = document.getElementById('btn-analyze-lines');
+        if (analyzeLinesBtn) analyzeLinesBtn.onclick = () => this.analyzeFinalPosition();
 
         // Personality Select
         const pSelect = document.getElementById('personality-select');
@@ -4476,6 +4556,8 @@ class GambitChessApp {
         this.capturedByWhite = [];
         this.capturedByBlack = [];
         this._gameOverShown = false;   // re-arm the game-over overlay
+        this._analysisRequestId += 1;
+        this.resetAnalysisLines();
         this.board.loadFen(INITIAL_FEN);
 
         this.renderMoveHistory();
@@ -4700,6 +4782,10 @@ class GambitChessApp {
     showGameOver(icon, title, subtitleHtml) {
         if (this._gameOverShown) return;
         this._gameOverShown = true;
+        const analyzeLinesBtn = document.getElementById('btn-analyze-lines');
+        if (analyzeLinesBtn) analyzeLinesBtn.disabled = false;
+        const analysisStatus = document.getElementById('analysis-lines-status');
+        if (analysisStatus) analysisStatus.textContent = 'Final position ready. Request up to three candidate lines.';
 
         const overlay = document.getElementById('game-over-overlay');
         if (!overlay) return;
@@ -4715,6 +4801,104 @@ class GambitChessApp {
             overlay.classList.remove('active');
             this.startNewGame(this.userColor);
         };
+    }
+
+    resetAnalysisLines() {
+        const analyzeLinesBtn = document.getElementById('btn-analyze-lines');
+        const analysisStatus = document.getElementById('analysis-lines-status');
+        const analysisList = document.getElementById('analysis-lines-list');
+        if (analyzeLinesBtn) analyzeLinesBtn.disabled = true;
+        if (analysisStatus) {
+            analysisStatus.textContent = 'Available after the game ends. Analysis does not play moves.';
+        }
+        if (analysisList) {
+            analysisList.replaceChildren();
+            analysisList.hidden = true;
+        }
+    }
+
+    async analyzeFinalPosition() {
+        const analyzeLinesBtn = document.getElementById('btn-analyze-lines');
+        const analysisStatus = document.getElementById('analysis-lines-status');
+        const analysisList = document.getElementById('analysis-lines-list');
+        if (!this._gameOverShown || !this.board || !analyzeLinesBtn || !analysisStatus || !analysisList) return;
+
+        const requestId = ++this._analysisRequestId;
+        const fen = this.board.getFen();
+        const engine = this.currentPersonality === 'maia3' ? 'maia' : 'stockfish';
+        const elo = (engine === 'maia' || this.currentPersonality === 'stockfish')
+            ? Number((document.getElementById('maia-elo-slider') || { value: engine === 'maia' ? 1000 : 2000 }).value)
+            : null;
+
+        analyzeLinesBtn.disabled = true;
+        analysisStatus.textContent = 'Analyzing the final position...';
+        analysisList.replaceChildren();
+        analysisList.hidden = true;
+
+        try {
+            const response = await fetch('/api/analysis/lines', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ fen, lines: 3, engine, elo })
+            });
+            if (requestId !== this._analysisRequestId) return;
+
+            if (!response.ok) {
+                let detail = '';
+                try {
+                    const error = await response.json();
+                    detail = error.detail || '';
+                } catch (_) {}
+                if (requestId !== this._analysisRequestId) return;
+                analysisStatus.textContent = detail ||
+                    (response.status === 404
+                        ? 'Multi-line analysis requires the Python server and is unavailable in static/offline mode.'
+                        : `Analysis unavailable (HTTP ${response.status}).`);
+                return;
+            }
+
+            const result = await response.json();
+            if (requestId !== this._analysisRequestId) return;
+            if (!Array.isArray(result.lines) || result.lines.length === 0) {
+                analysisStatus.textContent = 'The engine returned no candidate lines for this position.';
+                return;
+            }
+
+            result.lines.slice(0, 3).forEach((line, index) => {
+                const item = document.createElement('li');
+                const rank = document.createElement('span');
+                const moves = document.createElement('span');
+                const score = document.createElement('span');
+                rank.textContent = `${index + 1}.`;
+                moves.className = 'analysis-line-moves';
+                moves.textContent = Array.isArray(line.line_san)
+                    ? line.line_san.join(' ')
+                    : (line.san || line.uci || 'Candidate move');
+                score.className = 'analysis-line-score';
+                if (typeof line.eval_cp === 'number') {
+                    const pawns = line.eval_cp / 100;
+                    score.textContent = `White ${pawns > 0 ? '+' : ''}${pawns.toFixed(1)}`;
+                } else if (typeof line.share === 'number') {
+                    score.textContent = `${Math.round(line.share * 100)}%`;
+                }
+                item.append(rank, moves, score);
+                analysisList.appendChild(item);
+            });
+
+            const engineName = result.engine || engine;
+            analysisStatus.textContent = result.engine === 'maia3'
+                ? `Showing ${analysisList.children.length} human-likely lines from ${engineName}.`
+                : `Showing ${analysisList.children.length} lines from ${engineName}. Scores are from White's perspective.`;
+            analysisList.hidden = false;
+        } catch (_) {
+            if (requestId === this._analysisRequestId) {
+                analysisStatus.textContent = 'Could not reach the analysis server. Multi-line analysis needs the Python API online.';
+            }
+        } finally {
+            if (requestId === this._analysisRequestId) {
+                analyzeLinesBtn.disabled = !this._gameOverShown;
+            }
+        }
     }
 
     addMoveToHistory(uci, san = null) {

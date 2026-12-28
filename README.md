@@ -110,7 +110,7 @@ Confirmed strength ladder: **Gen-6 ≪ FischerBot(1972) ≪ SF17 (max dial) ≈ 
 * **Interactive Evaluation Graph**: Visualizes the flow of the game with color-coded classification markers. Clicking any point scrubs the board directly to that position.
 * **Visual Best Move Hints**: Highlights the square and destination the player should have chosen to learn from mistakes.
 * **"Next Key Move" Navigation**: Jump directly to blunders and turning points.
-* **Post-game engine lines**: After a game ends, request up to three candidate continuations for the final position. This read-only analysis uses the Python API and is unavailable in static/offline mode.
+* **Post-game engine lines**: After a game ends, request up to three candidate continuations for the final position and select a line to show its first move as a board arrow. This read-only analysis uses the Python API and is unavailable in static/offline mode.
 
 ---
 

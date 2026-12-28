@@ -180,14 +180,28 @@ body {
 }
 
 .analysis-lines-list li {
+    min-width: 0;
+}
+
+.analysis-line-select {
+    width: 100%;
     display: grid;
     grid-template-columns: 18px minmax(0, 1fr) auto;
     gap: 6px;
     align-items: baseline;
-    padding: 6px;
+    padding: 8px;
+    border: 1px solid transparent;
     border-radius: 6px;
     background: var(--bubble-bg);
+    color: var(--text-primary);
+    font: inherit;
     font-size: 11px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.analysis-line-select[aria-pressed="true"] {
+    border-color: var(--accent);
 }
 
 .analysis-line-moves {
@@ -225,6 +239,7 @@ body {
 .chessboard {
     width: 560px;
     height: 560px;
+    position: relative;
     display: grid;
     grid-template-columns: repeat(8, 1fr);
     grid-template-rows: repeat(8, 1fr);
@@ -233,6 +248,16 @@ body {
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
     border: 2px solid var(--border-color);
     user-select: none;
+}
+
+.analysis-arrow-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
 }
 
 .square {
@@ -3637,6 +3662,7 @@ class ChessBoard {
         this.lastMove = null; // { from, to }
         this.checkSquare = null;
         this.bestMoveHighlight = null; // { from, to }
+        this.analysisArrow = null;
 
         this.moveHistory = []; // list of { from, to, san, uci, piece, captured }
         this.pendingPromotion = null; // { from, to }
@@ -4250,6 +4276,18 @@ class ChessBoard {
         this.bestMoveHighlight = null;
     }
 
+    setAnalysisArrow(fromIdx, toIdx) {
+        if (!Number.isInteger(fromIdx) || !Number.isInteger(toIdx) ||
+            fromIdx < 0 || fromIdx >= 64 || toIdx < 0 || toIdx >= 64) return;
+        this.analysisArrow = { from: fromIdx, to: toIdx };
+        this.render();
+    }
+
+    clearAnalysisArrow() {
+        this.analysisArrow = null;
+        this.render();
+    }
+
     render() {
         if (!this.container) return;
         this.container.innerHTML = '';
@@ -4320,6 +4358,47 @@ class ChessBoard {
                 sqEl.onclick = () => this.handleSquareClick(idx);
                 this.container.appendChild(sqEl);
             }
+        }
+
+        if (this.analysisArrow) {
+            const svgNs = 'http://www.w3.org/2000/svg';
+            const svg = document.createElementNS(svgNs, 'svg');
+            const defs = document.createElementNS(svgNs, 'defs');
+            const marker = document.createElementNS(svgNs, 'marker');
+            const arrowHead = document.createElementNS(svgNs, 'path');
+            const line = document.createElementNS(svgNs, 'line');
+            const arrowColor = '#22c55e';
+            const from = ChessBoard.indexToCoords(this.analysisArrow.from);
+            const to = ChessBoard.indexToCoords(this.analysisArrow.to);
+            const displayFile = file => this.flipped ? 7 - file : file;
+            const displayRank = rank => this.flipped ? rank : 7 - rank;
+
+            svg.setAttribute('class', 'analysis-arrow-layer');
+            svg.setAttribute('viewBox', '0 0 8 8');
+            svg.setAttribute('aria-hidden', 'true');
+            marker.setAttribute('id', 'post-game-arrow-head');
+            marker.setAttribute('markerWidth', '0.55');
+            marker.setAttribute('markerHeight', '0.55');
+            marker.setAttribute('refX', '9');
+            marker.setAttribute('refY', '5');
+            marker.setAttribute('orient', 'auto');
+            marker.setAttribute('markerUnits', 'userSpaceOnUse');
+            marker.setAttribute('viewBox', '0 0 10 10');
+            arrowHead.setAttribute('d', 'M 0 0 L 10 5 L 0 10 z');
+            arrowHead.setAttribute('fill', arrowColor);
+            marker.appendChild(arrowHead);
+            defs.appendChild(marker);
+            svg.appendChild(defs);
+            line.setAttribute('x1', String(displayFile(from.file) + 0.5));
+            line.setAttribute('y1', String(displayRank(from.rank) + 0.5));
+            line.setAttribute('x2', String(displayFile(to.file) + 0.5));
+            line.setAttribute('y2', String(displayRank(to.rank) + 0.5));
+            line.setAttribute('stroke', arrowColor);
+            line.setAttribute('stroke-width', '0.12');
+            line.setAttribute('stroke-linecap', 'round');
+            line.setAttribute('marker-end', 'url(#post-game-arrow-head)');
+            svg.appendChild(line);
+            this.container.appendChild(svg);
         }
     }
 }
@@ -4815,6 +4894,26 @@ class GambitChessApp {
             analysisList.replaceChildren();
             analysisList.hidden = true;
         }
+        this._analysisLines = [];
+        this._analysisLineButtons = [];
+        if (this.board && typeof this.board.clearAnalysisArrow === 'function') {
+            this.board.clearAnalysisArrow();
+        }
+    }
+
+    selectAnalysisLine(index) {
+        if (!this._gameOverShown || !Array.isArray(this._analysisLines)) return;
+        const line = this._analysisLines[index];
+        if (!line || typeof line.uci !== 'string' || !/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(line.uci)) return;
+
+        const from = ChessBoard.algebraicToIndex(line.uci.slice(0, 2));
+        const to = ChessBoard.algebraicToIndex(line.uci.slice(2, 4));
+        if (typeof this.board.setAnalysisArrow === 'function') {
+            this.board.setAnalysisArrow(from, to);
+        }
+        this._analysisLineButtons.forEach((button, buttonIndex) => {
+            button.setAttribute('aria-pressed', String(buttonIndex === index));
+        });
     }
 
     async analyzeFinalPosition() {
@@ -4864,11 +4963,18 @@ class GambitChessApp {
                 return;
             }
 
+            this._analysisLines = result.lines.slice(0, 3);
+            this._analysisLineButtons = [];
             result.lines.slice(0, 3).forEach((line, index) => {
                 const item = document.createElement('li');
+                const select = document.createElement('button');
                 const rank = document.createElement('span');
                 const moves = document.createElement('span');
                 const score = document.createElement('span');
+                select.type = 'button';
+                select.className = 'analysis-line-select';
+                select.setAttribute('aria-pressed', 'false');
+                select.onclick = () => this.selectAnalysisLine(index);
                 rank.textContent = `${index + 1}.`;
                 moves.className = 'analysis-line-moves';
                 moves.textContent = Array.isArray(line.line_san)
@@ -4881,15 +4987,18 @@ class GambitChessApp {
                 } else if (typeof line.share === 'number') {
                     score.textContent = `${Math.round(line.share * 100)}%`;
                 }
-                item.append(rank, moves, score);
+                select.append(rank, moves, score);
+                item.appendChild(select);
                 analysisList.appendChild(item);
+                this._analysisLineButtons.push(select);
             });
 
             const engineName = result.engine || engine;
             analysisStatus.textContent = result.engine === 'maia3'
-                ? `Showing ${analysisList.children.length} human-likely lines from ${engineName}.`
-                : `Showing ${analysisList.children.length} lines from ${engineName}. Scores are from White's perspective.`;
+                ? `Showing ${analysisList.children.length} human-likely lines from ${engineName}. Select a line to show its first move.`
+                : `Showing ${analysisList.children.length} lines from ${engineName}. Scores are from White's perspective. Select a line to show its first move.`;
             analysisList.hidden = false;
+            this.selectAnalysisLine(0);
         } catch (_) {
             if (requestId === this._analysisRequestId) {
                 analysisStatus.textContent = 'Could not reach the analysis server. Multi-line analysis needs the Python API online.';
